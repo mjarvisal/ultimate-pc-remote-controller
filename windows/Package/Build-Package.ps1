@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory=$true)]
     [ValidatePattern('^[0-9A-Fa-f]{40}$')]
     [string]$Thumbprint,
-    [string]$Destination = (Join-Path $PWD 'UltimateRemote-0.1.0.6-x64.msix')
+    [string]$Destination = (Join-Path $PWD 'UltimateRemote-0.5.0.0-x64.msix')
 )
 $ErrorActionPreference = 'Stop'
 if (Test-Path -LiteralPath $Destination) { throw 'Choose a new output file.' }

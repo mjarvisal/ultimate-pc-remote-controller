@@ -16,7 +16,7 @@ Windows uses a named, non-exportable ECDSA P-256 CNG key for the current user. T
 
 Checking the fingerprint is essential to first-contact identity. The PIN alone cannot protect a user who authorizes an impostor. Revoke lost phones. Protect the desktop profile and phone unlock credentials. A privileged or compromised endpoint is outside this trust model.
 
-## Simultaneous clients in dev.7
+## Simultaneous clients
 
 The host admits up to four phones by full paired public key fingerprint. Each phone has one active random session ID, a set of control paths, a sequence window, a watchdog and its own Xbox report state. Session IDs cannot collide across active clients. A fifth client cannot displace an existing player. On loss of the last control path, revocation or expiry, the host releases that phone's controller. Media sockets never keep a player connected.
 
@@ -83,15 +83,17 @@ The minimum length is 40. Command payloads are limited to 8192 bytes. Responses 
 
 Each server path numbers responses independently, starting at 1. Response 128 means ready, 129 echoes the eight-byte heartbeat timestamp, 130 carries the focus hint bit, 131 carries four crop floats and JPEG bytes, 132 indicates unavailable sharing and 133 requests preview backoff. For QR enrollment only, response 134 (empty body, sequence 1) conveys local approval. Ready follows the phone confirmation at sequence 2. Android starts ordinary input at sequence 1 for every enrollment method.
 
-Dev.7 retains the dev.6 packet types. Live typing sends new UTF-8 suffixes with kind 5. Revisions erase the changed suffix via kind 6 Backspace pairs. IME Return and Tab use kind 6. The controller limits the reversible draft to 64 code points. Kind 130 sends a boolean on an eligibility change or renewed remote click in an eligible field. It carries no document content. Both virtual and physical gamepads use kind 11. The overlay emits a neutral report on release, mode change or keyboard presentation.
+Version 0.5.0 retains the UR/1 packet types used by dev.13. Live typing sends new UTF-8 suffixes with kind 5. Revisions erase the changed suffix via kind 6 Backspace pairs. IME Return and Tab use kind 6. The controller limits the reversible draft to 64 code points. Kind 130 sends a boolean on an eligibility change or renewed remote click in an eligible field. It carries no document content. Both virtual and physical gamepads use kind 11. The overlay emits a neutral report on release, mode change or keyboard presentation.
 
-Dev.15 can mix phone motion into the latest physical Bluetooth or USB controller state before encoding kind 11. Each update uses the original axes and button mask. There is no additional raw controller packet or second controller slot. An optional mouse mapping uses the existing kind 2 path. A sensor stall removes the motion contribution while controller removal clears the full state.
+Android can mix phone motion into the latest physical Bluetooth or USB controller state before encoding kind 11. Each update uses the original axes and button mask. There is no additional raw controller packet or second controller slot. An optional mouse mapping uses the existing kind 2 path. A sensor stall removes the motion contribution while controller removal clears the full state.
 
 ## Drawing preview channel
 
-The dev.17 controller and desktop keep the dev.3 media wire format. The media path uses the same listener, wire format, TLS 1.3, full key pins and random session ID as input. Status 1 and a kind 14 hello require an existing live TCP controller with the same identity and session. A new media socket replaces the previous one. Ready (128) is response 1. Each direction has independent, contiguous sequence numbers. Media never extends the control lease. A bad media sequence closes only that socket. With only Bluetooth, kind 15 can also travel on the control path and requests small JPEGs.
+The 0.5.0 controller and desktop keep the dev.3 media wire format. The media path uses the same listener, wire format, TLS 1.3, full key pins and random session ID as input. Status 1 and a kind 14 hello require an existing live TCP controller with the same identity and session. A new media socket replaces the previous one. Ready (128) is response 1. Each direction has independent, contiguous sequence numbers. Media never extends the control lease. A bad media sequence closes only that socket. With only Bluetooth, kind 15 can also travel on the control path and requests small JPEGs.
 
 Each kind 15 body starts with the same 24 bytes as kind 9. Byte 24 selects JPEG (0), AVC (1) or HEVC (2). Byte 25 is the requested rate limit in fps from 5 through 120. Bytes 26–27 must be zero. A 32-bit positive kbps target from 500 through 40000 follows. The default Windows setting enforces JPEG regardless of the phone's codec preference. The desktop alone selects hardware or FFmpeg software encoding. Both produce the same video packet format. The software path caps the accepted rate at 30 fps. Touchpad preview requests the full display without changing mouse input semantics. Margin and drawing gesture settings remain local.
+
+FFmpeg discovery and manual selection run entirely on the Windows desktop. The protocol carries no executable path or command line. The selected codec and frame rate in response 135 describe the actual output, including any fallback to JPEG. A preview reset does not renew or terminate the input lease.
 
 Response 135 carries a 32-byte header and a JPEG or one video access unit. The payload including header is limited to 1 MiB. AVC and HEVC use Annex B with codec parameter sets at random access points.
 

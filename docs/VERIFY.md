@@ -1,5 +1,22 @@
 # Build and verification notes
 
+## Version 0.5.0
+
+The controller APK uses version code 18 and the standalone keyboard uses version code 11. Both APK signatures match the existing development certificate. All 103 Android UI tests passed under Robolectric, including 75 controller checks and 14 keyboard checks in each APK.
+
+### FFmpeg discovery
+
+The 0.5.0 run of `tools/verify.sh` passed on Linux. It included 33 FFmpeg discovery and launch checks, 10 framing checks, H.264 and HEVC encode/decode round trips at two sizes, and the direct and relayed multi-client tests. The WinGet layouts were simulated in temporary directories.
+
+Run `dotnet run --project windows/Desktop.Tests -c Release`. The locator tests create temporary directories and sample files for WinGet aliases, Gyan and BtbN package layouts, PATH entries and local installs. They exercise manual priority, moved and missing files, administrator approval and invalid candidates. Link tests require permission to create symbolic links. Discovery does not run the sample files. Set `ULTIMATE_REMOTE_FFMPEG` to an absolute path to a real FFmpeg executable for the separate codec round trips.
+
+The following checks still require a Windows PC and phone.
+
+1. Open **Share screen → Preview encoder → FFmpeg (CPU)** with **GDI compatibility** off. Check the source and resolved path for a per-user WinGet installation, then a machine-wide installation. Try a package upgrade and click **Auto-detect**.
+2. Choose a different local build using **Choose ffmpeg.exe**. Relaunch with **Restore previous configuration** enabled. Verify the override survives. Click **Auto-detect** and verify that the host returns to the detected build.
+3. In administrator mode, verify that JPEG remains active until you confirm the file in the picker. Try a missing executable and a build without the requested codec. Check input continuity and the JPEG fallback while switching preview modes.
+4. Follow the [display and coexistence test](DRAWING.md#physical-coexistence-acceptance-test) with Sunshine or Apollo. Check air mouse timing, preview margins, panning and gamepad gyro on physical hardware.
+
 ## Android
 
 The two apps are Java 17 projects with a shared native InputMethodService. Use Android Studio or JDK 17/21, platform 36, Build Tools 36.0.0. The source includes a Gradle 8.14.3 wrapper and Android Gradle Plugin 8.13.2 configuration. For the standard build, run the following from the Android directory.
@@ -8,18 +25,18 @@ The two apps are Java 17 projects with a shared native InputMethodService. Use A
 .\gradlew.bat :app:assembleDebug :standalone:assembleDebug
 ```
 
-The distributed Android previews were built with the direct SDK script because the build environment could not resolve the Gradle plugins. The Gradle path is unverified. For the tested Linux build, set JAVA_HOME and ANDROID_HOME and run the following commands at the source root. The script calls aapt2, javac, d8, zipalign and apksigner. It needs Bash and Python 3.
+The 0.5.0 APKs were built with the direct SDK script. The Gradle path is unverified. For the tested Linux build, set JAVA_HOME and ANDROID_HOME and run the following commands at the source root. The script calls aapt2, javac, d8, zipalign and apksigner. It needs Bash and Python 3.
 
 ```bash
 tools/build-android-local.sh all
 tools/verify.sh
 ```
 
-The APKs are in android/app/build/outputs/apk/debug and android/standalone/build/outputs/apk/debug. The helper creates a dedicated local test signing key and password outside the project. It excludes both from the source bundle. A new key changes the APK identity. An uninstall clears Android Keystore credentials and requires a fresh pairing. The APK signer is separate from authentication keys created on each device.
+The APKs are in android/app/build/outputs/apk/debug and android/standalone/build/outputs/apk/debug. The helper uses a local test signing key and companion password file. By default it creates them under the user’s Android configuration directory if the key is missing. Keep both out of source control and release packages. A new key changes the APK identity. An uninstall clears Android Keystore credentials and requires a fresh pairing. The APK signer is separate from authentication keys created on each device.
 
 ### Keyboard view tests
 
-Build both debug APKs first. With JDK 17 or 21, the Android SDK, Bash, unzip, sha256sum and curl on Linux, run `android/keyboard/checks/robolectric/run.sh --fetch` once. The runner checks each pinned dependency before use. Omit `--fetch` to run offline from the same cache. It uses the two APK resource tables with the current Java sources. Android 14 and 15 are simulated. Some runs using the bundled app theme logged a zero resource ID warning. All 14 tests passed for each dev.10 APK. Actual touch handling, locale fonts and keyboard behavior on a phone and Windows still require device verification.
+Build both debug APKs first. With JDK 17 or 21, the Android SDK, Bash, unzip, sha256sum and curl on Linux, run `android/keyboard/checks/robolectric/run.sh --fetch` once. The runner checks each pinned dependency before use. Omit `--fetch` to run offline from the same cache. It uses the two APK resource tables with the current Java sources. Android 14 and 15 are simulated. Some runs using the bundled app theme logged a zero resource ID warning. Actual touch handling, locale fonts and keyboard behavior on a phone and Windows still require device verification.
 
 ### Controller view tests
 

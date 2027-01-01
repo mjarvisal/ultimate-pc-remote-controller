@@ -1,39 +1,34 @@
 # Ultimate PC Remote
 
-**Windows 0.1.0-dev.17 · Android controller 0.1.0-dev.17 · Standalone keyboard dev.10 · Engineering preview · 1 January 2027**
+**Version 0.5.0 · Windows 11 x64 and Android 10 or later**
 
-Use an Android phone as a touchpad, air mouse, keyboard and zoomable touch surface for a signed-in Windows desktop. Start with one private network connection and a blank document on the PC. This development build has passed portable tests. Android UI, Windows APIs and physical radios still require device testing.
+Use your phone as a touchpad, air mouse, keyboard, gamepad or zoomable drawing surface for a signed-in Windows desktop. Connect over Wi-Fi, VPN or Bluetooth. [Set up a first connection](#connect-in-five-steps) on a trusted network.
 
-## Screen preview in dev.17
+## Downloads
 
-1. Exit the old Windows host from the tray, extract the new ZIP and open **Desktop/UltimateRemote.exe**. Install **UltimateRemote-0.1.0-dev.17.apk** over the previous controller. Existing pairings and the standalone keyboard stay in place.
-2. Enable **Share screen** on Windows. JPEG remains the default. For CPU H.264 or HEVC, select **Preview encoder → FFmpeg (CPU) → Choose ffmpeg.exe**. Use a [separate Windows FFmpeg build](https://ffmpeg.org/download.html#build-windows) with libx264 or libx265. See the [encoder setup and fallback behavior](docs/DRAWING.md#software-video-on-windows).
-3. On Android open **Menu → Screen preview, FPS and margins**. **Show preview on touchpad** starts off. Enable it for a live background with relative mouse input. The margin defaults to 5% per side. Set it to 0% to remove extra padding while keeping the display aspect ratio.
-4. In **Drawing and handwriting**, pinch to zoom, then slide two fingers together to pan. Small changes in finger spacing keep the zoom steady. The floating pen menu includes **Reset zoom**.
+| File | When to install it |
+| --- | --- |
+| [UltimateRemote-Windows-x64-0.5.0.zip](https://github.com/mjarvisal/ultimate-pc-remote-controller/releases/download/v0.5.0/UltimateRemote-Windows-x64-0.5.0.zip) | Extract the entire ZIP on your PC. Run **Desktop/UltimateRemote.exe**. The .NET runtime and optional relay are included. |
+| [UltimateRemote-0.5.0.apk](https://github.com/mjarvisal/ultimate-pc-remote-controller/releases/download/v0.5.0/UltimateRemote-0.5.0.apk) | Install the controller on Android. It includes the optional PC Keyboard. You can also use your current keyboard. |
+| [PCKeyboard-0.5.0.apk](https://github.com/mjarvisal/ultimate-pc-remote-controller/releases/download/v0.5.0/PCKeyboard-0.5.0.apk) | Install only if you want the standalone keyboard or already use it separately. |
 
-## Air mouse timing in dev.16
+**Upgrading from dev.13** — Exit the old host from the Windows tray and start the new one under the same Windows account. Install the matching APK over your existing app to preserve settings and pairings. The Windows binaries are unsigned. The APKs use the existing development certificate. See [verification and device checks](docs/VERIFY.md).
 
-The controller includes the following air mouse behavior from dev.16.
+## What changed since dev.13
 
-Tap the pointer button to left-click. Relative mouse movement pauses for the first 500 ms after pressing, even if you release sooner. Keep holding to aim from a fresh reference at 500 ms. After a full second, slide the button to reposition it. Only movement after that first second counts. Gamepad **HOLD** and **ZERO** remain immediate.
+- **Automatic FFmpeg detection.** Enable **Share screen** and choose **Preview encoder → FFmpeg (CPU)**. The Windows host looks for a local installation, including WinGet. **Choose ffmpeg.exe** saves a manual override. **Auto-detect** clears it and searches again. [Setup and troubleshooting](docs/DRAWING.md#software-video-on-windows)
+- **Software video.** A separate FFmpeg installation enables H.264 and HEVC at up to 30 fps without requesting a hardware encoder. JPEG remains the default and fallback.
+- **Touchpad and drawing.** Under **Menu → Screen preview, FPS and margins**, turn on **Show preview on touchpad** for a live background with relative mouse control. It starts off. Set the margin from 0% to 25% per side, initially 5%. In drawing mode, pinch to zoom and slide two fingers together to pan.
+- **Air mouse.** Tap to left-click. Motion pauses for the first 500 ms of each press. Keep holding to aim. After one second, slide the button and lift to save its position. Restore the original corner with **Menu → Touchpad and air mouse → Reset air mouse position**. [Button behavior](android/app/README.md#air-mouse-button)
+- **Phone gyro with physical gamepads.** Pair a Bluetooth controller with Android or plug in a USB controller. Turn off **Virtual gamepad on touchpad**, then enable **Forward a connected gamepad** and **Mix phone gyro into connected gamepad**. Try **Precision aim on LT** or **Steering wheel**. [Setup and calibration](docs/GYRO.md#bluetooth-or-usb-gamepad)
 
-## Add phone motion to a Bluetooth controller in dev.15
-
-Pair the controller with Android. Under **Menu → Game controller**, turn off **Virtual gamepad on touchpad**, then enable **Forward a connected gamepad** and **Mix phone gyro into connected gamepad**. Choose **Gyro profiles → Precision aim on LT → Apply**. Close the menu, move a stick and hold LT to aim with the phone. For racing, try **Steering wheel** and tap **ZERO** with the phone level in your hands.
-
-Android combines phone motion with the physical controls before sending a single Xbox controller state to the PC. USB gamepads work through the same path. Mixing starts off. [Setup and calibration](docs/GYRO.md#bluetooth-or-usb-gamepad)
-
-## Movable air mouse button in dev.14
-
-Lifting after a drag saves the position for next time without clicking. The button starts in the same corner as before. Use **Menu → Touchpad and air mouse → Reset air mouse position** to return it there. [Button behavior](android/app/README.md#air-mouse-button)
-
-## Galaxy Fold8 cover screen in dev.13
+## Galaxy Fold8 cover screen
 
 The dev.12 detector mistook the Fold8 cover for the inner panel, so the cover switches had no effect.
 
 Open **Menu → Touchpad and air mouse → Invert vertical air mouse**. With the phone closed, the active line should read **Cover screen** and highlight the matching orientation. If you changed the switches while testing dev.12, tap **Restore cover defaults**. This leaves the inner screen settings alone. If detection is wrong, choose **Air mouse screen → Cover screen**. Select **Automatic** to follow folding again. See [air mouse settings](android/app/README.md#air-mouse-direction).
 
-## Startup and reconnect in dev.11
+## Startup and reconnect
 
 1. Exit the old host and extract the full Windows ZIP to a permanent folder. Run **Desktop/UltimateRemote.exe** normally under the same Windows account. Remove any older startup shortcut or scheduled task to avoid duplicate launches.
 2. Select the address, port and input settings. Click **Start listening**, then enable **Start with Windows** and optionally **Start minimized to tray**. Leave **Restore previous configuration** checked to resume listening at sign-in. If the saved address is unavailable, the host waits up to one minute before showing the window. Pairing stays closed until you open it.
@@ -43,9 +38,9 @@ Closing or minimizing the Windows window hides it. Double-click the tray icon to
 
 **Restart after a crash** uses a second process to watch the server. An abnormal exit triggers a restart after five seconds. Recovery rearms after one stable minute. **Run as administrator (UAC)** applies on the next launch and permits paired phones to operate elevated programs. Windows may prompt at each sign-in. Keep it off for ordinary use. Declining UAC returns to standard mode. Test the setup locally before relying on unattended startup.
 
-## Air mouse and keyboard in dev.10
+## PC Keyboard
 
-If your selected keyboard is **PC Keyboard · Remote**, install the updated **Ultimate Remote** APK over the previous version. The standalone **PC Keyboard** APK is only for a separate installation. The keyboard and air mouse updates also work with the Windows dev.7 host and existing pairings.
+If your selected keyboard is **PC Keyboard · Remote**, install the updated **Ultimate Remote** APK over the previous version. The standalone **PC Keyboard** APK is only for a separate installation.
 
 **Compact, Split and PC** show a number row directly above the letters. Shift and AltGr follow the selected language. On Finnish, Shift+1 gives `!` and AltGr+2 gives `@`. If the visible keys cannot type `?` or `!` with any of the available character modifiers, a dedicated key appears beside Space. Hold a key with a small digit to enter that digit in text mode. See the [keyboard guide](android/keyboard/README.md#numbers-and-punctuation).
 
@@ -55,7 +50,7 @@ The keyboard keeps the keys above the Android keyboard switcher, hide button and
 
 ## Multiple players on Windows
 
-Paired phones keep their credentials. New devices start at priority 0. Android dev.6 works with the new host. Gamepad motion profiles are available from Android dev.7 onward.
+Paired phones keep their credentials. New devices start at priority 0.
 
 1. For Xbox output, use an existing [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0) installation on the Windows machine running the game. The driver is [retired](https://docs.nefarius.at/projects/ViGEm/End-of-Life/). The desktop app includes its client library and makes no driver or Sunshine/Apollo configuration changes.
 2. Select **Gamepad output → Xbox 360 (ViGEmBus)**, then **Start listening**. Connect up to four phones. Pair each new phone separately. The Windows host requests one Xbox 360 device per connected phone, even before the game launches. Xbox mode never converts controller reports to keyboard events.
@@ -66,7 +61,7 @@ Only pair trusted phones. Any paired phone can become the desktop owner when hig
 
 See [gamepad setup and tests](windows/Package/README.md) for controller mapping, driver details and limitations.
 
-## Android controller dev.17
+## Android controller
 
 **To drive**, select Touchpad and enable **Virtual gamepad on touchpad**. Open **Gyro profiles → Steering wheel → Apply**. Hold the phone in landscape and tap **ZERO**. Rotate it like a steering wheel. Touch and tilt add together. Choose **Steering wheel + pedals** to also control the triggers with pitch. All players can use motion on their own Xbox controller. Gyro mouse follows desktop priority.
 
@@ -74,7 +69,7 @@ See [motion profiles and editor](docs/GYRO.md) for all eight presets, exact sens
 
 ![Android gamepad with steering and throttle](docs/screens/steering.png)
 
-Update the Android controller over dev.4 through dev.16 using the matching test certificate. Start listening in the Windows desktop app and choose **Connect** on Android.
+Start listening in the Windows desktop app and choose **Connect** on Android.
 
 | To try | Settings and behavior |
 | --- | --- |
@@ -94,7 +89,7 @@ For a controller on dev.3 or earlier, keep the controller installed and use the 
 ## Connect in five steps
 
 1. Extract the entire Windows ZIP onto a Windows 11 x64 PC, build 22621 or later. Run **Desktop/UltimateRemote.exe** as your regular user. The desktop app includes its .NET runtime. Leave **Use service relay** off for the first connection.
-2. Select your LAN or VPN interface and TCP port **47381**. If desired, enable **Share screen** for drawing and **Keyboard hints** for automatic keyboard prompts. Choose **Start listening**. Limit inbound access to trusted peers on the intended network. Keep the listener off the public internet.
+2. Select your LAN or VPN interface and TCP port **47381**. Enable **Share screen** for preview and drawing or **Keyboard hints** for automatic keyboard prompts if needed. Choose **Start listening**. Limit inbound access to trusted peers on the intended network. Keep the listener off the public internet.
 3. Install **Ultimate PC Remote** on Android 10 or later. The included keyboard is optional. To try it, open the top-right menu, select **Set up the included PC keyboard**, and follow the Android enable and select prompts before connecting. The standalone keyboard APK is for a separate installation. The controller also accepts the phone's existing IME.
 4. Choose **Pair with QR** on Windows. On Android open the top-right menu and tap **Scan PC QR code**. Allow camera access and scan the code on the PC. Compare the three groups of the phone code on both screens. Only if they match, check **The phone codes match** and select **Approve** on Windows. Finish within 90 seconds. Deny any unexpected request.
 5. Check the mint menu icon and use the touchpad. Tap for a click, hold to drag, move two fingers to scroll and tap two fingers to right-click. Hold the side button to aim with the gyroscope. Tap the keyboard button to type, or hold it to choose another enabled keyboard. Switch handedness in the menu.

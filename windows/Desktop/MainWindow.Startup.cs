@@ -35,7 +35,7 @@ internal sealed partial class MainWindow
             (int)(relay.Checked?directPort:port.Value),(int)(relay.Checked?port.Value:relayPort),
             relay.Checked,bluetooth.Checked,autoKeys.Checked,gamepad.SelectedIndex,
             preview.Checked,selectedMonitor,gdiCompatibility.Checked,Video==VideoMode.Hardware,
-            Video==VideoMode.Software,ffmpegPath);
+            Video==VideoMode.Software,manualFfmpeg);
         try{Registry.SetValue(Startup.Key,"Preferences",JsonSerializer.Serialize(cfg));}
         catch(Exception ex){detail.Text="Settings could not be saved. "+ex.Message;}
     }
@@ -94,7 +94,7 @@ internal sealed partial class MainWindow
         };
         recover.CheckedChanged+=(_,_)=>{SaveConfig();Watch();};
         // Never start an elevated child from an executable path in user-writable preferences.
-        confirmExecutable=elevated;
+        elevatedHost=elevated;
         if(c.Restore){
             wantListening=c.Listen;
             if(address.Items.Contains(c.Address))address.SelectedItem=c.Address;
@@ -104,7 +104,7 @@ internal sealed partial class MainWindow
             bluetooth.Checked=c.Bluetooth; autoKeys.Checked=c.Hints;
             gamepad.SelectedIndex=Math.Clamp(c.Gamepad,0,2);
             selectedMonitor=c.Monitor; RefreshDisplays();
-            ffmpegPath=c.FfmpegPath;
+            manualFfmpeg=c.FfmpegPath;
             gdiCompatibility.Checked=c.Gdi;
             videoEncoder.SelectedIndex=(int)(c.Software ? VideoMode.Software : c.Encoder ? VideoMode.Hardware : VideoMode.Jpeg);
             preview.Checked=c.Preview;
@@ -127,6 +127,7 @@ internal sealed partial class MainWindow
         };
         Shown+=(_,_)=>{
             initializing=false;
+            if(SoftwareEnabled) RefreshEncoder();
             if(!recovery)Watch();
             else {
                 var rearm=new System.Windows.Forms.Timer{Interval=60000};

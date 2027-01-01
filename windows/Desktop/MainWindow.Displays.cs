@@ -9,7 +9,7 @@ internal sealed partial class MainWindow
     private readonly ComboBox monitors = new()
     {
         DropDownStyle=ComboBoxStyle.DropDownList, Width=345, DropDownWidth=550,
-        AccessibleName="Display shared for drawing and absolute touch"
+        AccessibleName="Display shared for screen preview"
     };
     private readonly CheckBox gdiCompatibility=Option("GDI compatibility");
     private enum VideoMode { Jpeg, Hardware, Software }
@@ -19,10 +19,14 @@ internal sealed partial class MainWindow
     };
     private VideoMode Video => (VideoMode)videoEncoder.SelectedIndex;
     private readonly Button chooseFfmpeg=ActionButton("Choose ffmpeg.exe…");
-    private string? ffmpegPath;
-    private bool confirmExecutable;
-    private string? ActiveFfmpeg => Video==VideoMode.Software && videoEncoder.Enabled && !confirmExecutable
-        ? ffmpegPath : null;
+    private readonly Button detectFfmpeg=ActionButton("Auto-detect");
+    // Only an explicit override is saved. WinGet can move the target on every upgrade.
+    private string? manualFfmpeg, approvedFfmpeg;
+    private FfmpegLocation? ffmpeg;
+    private bool elevatedHost, searching;
+    private int searchRevision;
+    private bool SoftwareEnabled => Video==VideoMode.Software && preview.Checked && !gdiCompatibility.Checked;
+    private string? ActiveFfmpeg => SoftwareEnabled ? ffmpeg?.ForLaunch(elevatedHost,approvedFfmpeg) : null;
     private readonly Label shareInfo=Line("Input only. No display is captured.");
     private readonly System.Windows.Forms.Timer topologyTimer=new() { Interval=320 };
     private bool populating;
@@ -56,29 +60,62 @@ internal sealed partial class MainWindow
             selectedMonitor=target.Key;
             UpdateSharing();
         };
-        preview.CheckedChanged+=(_,_)=>UpdateSharing();
+        preview.CheckedChanged+=(_,_)=>RefreshEncoder();
         videoEncoder.Items.AddRange(["JPEG (default)", "Hardware video", "FFmpeg (CPU)"]);
         videoEncoder.SelectedIndex=0;
-        videoEncoder.SelectedIndexChanged+=(_,_)=>UpdateSharing();
+        videoEncoder.SelectedIndexChanged+=(_,_)=>RefreshEncoder();
+        detectFfmpeg.Click+=(_,_)=>{
+            manualFfmpeg=approvedFfmpeg=null;
+            RefreshEncoder();
+            SaveConfig();
+        };
         chooseFfmpeg.Click+=(_,_)=>{
             using var dialog=new OpenFileDialog {
                 Title="Choose a trusted local FFmpeg executable", Filter="FFmpeg|ffmpeg.exe",
-                CheckFileExists=true, RestoreDirectory=true
+                FileName=ffmpeg?.Path??"ffmpeg.exe", CheckFileExists=true, RestoreDirectory=true
             };
             if(dialog.ShowDialog(this)!=DialogResult.OK) return;
-            if(!FfmpegEncoder.IsLocalExecutable(dialog.FileName))
+            if(FfmpegLocator.Selected(dialog.FileName) is not { } choice)
             {
-                MessageBox.Show(this,"Choose ffmpeg.exe on a local fixed drive.","Preview encoder");
+                MessageBox.Show(this,"Choose a Windows ffmpeg.exe on a local fixed drive.","Preview encoder");
                 return;
             }
-            ffmpegPath=dialog.FileName;
-            confirmExecutable=false;
+            searchRevision++;
+            searching=false;
+            manualFfmpeg=dialog.FileName;
+            approvedFfmpeg=choice.Path;
+            ffmpeg=choice;
             UpdateSharing();
             SaveConfig();
         };
-        gdiCompatibility.CheckedChanged+=(_,_)=>UpdateSharing();
+        gdiCompatibility.CheckedChanged+=(_,_)=>RefreshEncoder();
         RefreshDisplays();
     }
+
+    private async void RefreshEncoder()
+    {
+        int revision=++searchRevision;
+        searching=SoftwareEnabled && !initializing;
+        ffmpeg=null;
+        UpdateSharing();
+        if(!searching) return;
+
+        string? saved=manualFfmpeg;
+        FfmpegLocation? result;
+        try { result=await Task.Run(()=>FfmpegLocator.Find(saved)); }
+        catch (Exception) { result=null; } // Discovery is optional. Leave JPEG available.
+        // A manual selection, mode change or shutdown supersedes the pending search.
+        if(closing || revision!=searchRevision) return;
+        searching=false;
+        ffmpeg=result;
+        if(!topologyTimer.Enabled && ActiveFfmpeg!=null) UpdateSharing();
+        else
+        {
+            detectFfmpeg.Enabled=SoftwareEnabled;
+            RefreshShareInfo();
+        }
+    }
+
     private void RefreshDisplays()
     {
         if (closing) return;
@@ -115,7 +152,8 @@ internal sealed partial class MainWindow
         monitors.Enabled=enabled;
         gdiCompatibility.Enabled=enabled;
         videoEncoder.Enabled=enabled && !gdiCompatibility.Checked;
-        chooseFfmpeg.Visible=Video==VideoMode.Software;
+        detectFfmpeg.Visible=chooseFfmpeg.Visible=Video==VideoMode.Software;
+        detectFfmpeg.Enabled=videoEncoder.Enabled && !searching;
         chooseFfmpeg.Enabled=videoEncoder.Enabled;
         Rectangle bounds=enabled && monitors.SelectedItem is Choice choice ? choice.Bounds : Rectangle.Empty;
         if(!enabled) host.AllowPreview=false;
@@ -137,11 +175,14 @@ internal sealed partial class MainWindow
     }
     private string SoftwareInfo()
     {
-        if(confirmExecutable) return "Administrator mode requires choosing ffmpeg.exe again for this session. Using JPEG until then.";
-        if(string.IsNullOrEmpty(ActiveFfmpeg)) return "Choose a trusted local ffmpeg.exe with libx264 or libx265. Using JPEG until then.";
+        if(searching) return "Looking for FFmpeg on this PC…";
+        if(ffmpeg==null) return "FFmpeg not found. Using JPEG. Install FFmpeg and click Auto-detect, or choose ffmpeg.exe.";
+        string label=ffmpeg.Manual ? "Manual" : $"Detected via {ffmpeg.Source}";
+        if(manualFfmpeg!=null && !ffmpeg.Manual) label="Saved file unavailable. "+label;
         string status=connected ? host.SoftwareStatus??"" : "";
-        if(status.Length==0) status="Choose H.264 or HEVC on Android for CPU video up to 30 fps.";
-        return $"{status}  {ActiveFfmpeg}";
+        if(ActiveFfmpeg==null) status="Administrator mode requires confirmation. Review the path with Choose ffmpeg.exe. Using JPEG until then.";
+        else if(status.Length==0) status="Choose H.264 or HEVC on Android for CPU video up to 30 fps.";
+        return $"{label} · {ffmpeg.Path}\r\n{status}";
     }
 
     private void DisplayChanged(object? sender,EventArgs e) => Post(()=>

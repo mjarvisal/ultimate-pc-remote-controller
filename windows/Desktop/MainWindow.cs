@@ -84,7 +84,7 @@ internal sealed partial class MainWindow : Form
         gamepadInfo.MaximumSize = new Size(385, 0);
         body.Controls.Add(Row(Line("Gamepad output"), gamepad, gamepadInfo));
         body.Controls.Add(Row(preview, monitors));
-        body.Controls.Add(Row(gdiCompatibility, Line("Preview encoder"), videoEncoder, chooseFfmpeg));
+        body.Controls.Add(Row(gdiCompatibility, Line("Preview encoder"), videoEncoder, detectFfmpeg, chooseFfmpeg));
         body.Controls.Add(shareInfo);
         InitDisplays();
         body.Controls.Add(Heading("Pair this PC"));

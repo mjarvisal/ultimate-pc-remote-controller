@@ -1,22 +1,36 @@
-ULTIMATE PC REMOTE     Windows 0.1.0-dev.17 / Android controller dev.17
+ULTIMATE PC REMOTE     0.5.0     Windows x64 and Android
 
-UPDATING FROM A PREVIOUS TEST
-Install Android controller dev.17 over dev.4 through dev.16. If Android
-shows PC Keyboard · Remote, the controller includes the keyboard.
-Only install PC Keyboard dev.10 separately for the standalone keyboard.
+DOWNLOADS
+https://github.com/mjarvisal/ultimate-pc-remote-controller/releases/tag/v0.5.0
 
-PREVIEW IN DEV.17
-1. Enable Share screen in the Windows desktop app. JPEG is the default.
-   For optional software video, extract a separate Windows FFmpeg build
-   with libx264 and libx265. See https://ffmpeg.org/download.html#build-windows
-   Choose Preview encoder > FFmpeg (CPU) > Choose ffmpeg.exe and select
-   the trusted local bin\ffmpeg.exe. Leave GDI compatibility unchecked.
-2. On Android open Menu > Screen preview, FPS and margins. Try H.264,
+NEW INSTALLATION
+Extract the whole ZIP. Open Desktop\UltimateRemote.exe and follow
+FIRST CONNECTION below. The Android controller includes PC Keyboard.
+Install the standalone APK only if you want a separate keyboard.
+
+UPDATING FROM DEV.13
+Exit the old Windows host from the tray. Extract the new ZIP to a
+permanent folder. Run Desktop\UltimateRemote.exe under the same Windows
+account. On Android install the new APK over the corresponding app
+to retain settings and pairings. Both APKs use the existing test
+certificate. Windows executables are unsigned.
+
+SCREEN PREVIEW
+1. Enable Share screen on Windows. JPEG is the default. For H.264 or HEVC
+   on the CPU, install a trusted local FFmpeg build with libx264 or libx265.
+   See https://ffmpeg.org/download.html#build-windows
+2. Leave GDI compatibility off and choose Preview encoder > FFmpeg (CPU).
+   The host looks for FFmpeg automatically, including WinGet installs.
+   Check the source and path shown on Windows. Choose ffmpeg.exe sets
+   a manual override. Auto-detect clears it and searches again.
+   Administrator mode requires choosing the executable each session.
+   If no executable is available the preview uses JPEG.
+3. On Android open Menu > Screen preview, FPS and margins. Try H.264,
    10 fps, 1280 px and 4 Mbps. Tap Apply. CPU video is capped at 30 fps.
-   Use Show preview on touchpad for a live background with normal mouse
+   Show preview on touchpad adds a live background with normal mouse
    control. It starts off. The preview margin ranges from 0% to 25% per
    side and defaults to 5%. The display always keeps its aspect ratio.
-3. In Drawing and handwriting, pinch to zoom and slide two fingers
+4. In Drawing and handwriting, pinch to zoom and slide two fingers
    together to pan. Use the floating pen menu to reset zoom.
    See docs/DRAWING.md for fallback and troubleshooting.
 
@@ -27,7 +41,7 @@ the button, then lift to save its position without clicking.
 To return to the original corner, choose Menu > Touchpad and air mouse
 > Reset air mouse position.
 
-Galaxy Fold8 users can update just the controller. With the phone closed,
+On the Galaxy Fold8, with the phone closed,
 open Menu > Touchpad and air mouse > Invert vertical air mouse. Check for
 Cover screen on the active line. Tap Restore cover defaults if you changed
 those switches in dev.12. If the wrong screen is active, select Air mouse
@@ -46,9 +60,7 @@ Android system settings can silence keyboard feedback.
 Keep your navigation controls enabled. The last row automatically moves
 above the space Android reports for keyboard and navigation buttons.
 
-For Windows startup and tray controls, exit the previous host and extract
-the full dev.17 ZIP into a permanent folder. Open Desktop\UltimateRemote.exe
-under the same Windows account. Start listening. Enable Start with Windows
+For automatic startup, start listening. Enable Start with Windows
 and optionally Start minimized to tray. Restore previous configuration
 resumes listening at sign-in. Remove any old startup shortcut or task.
 The close button hides the window. Right-click the tray icon to exit.
@@ -76,7 +88,7 @@ MULTIPLE PHONES AND XBOX GAMEPADS
    slots. Windows and games determine player order independently.
    See windows/Package/README.md for driver and testing details.
 
-PHONE GYRO WITH A BLUETOOTH OR USB GAMEPAD ON ANDROID DEV.15
+PHONE GYRO WITH A BLUETOOTH OR USB GAMEPAD
 1. Connect the controller to Android. Under Game controller, turn off
    Virtual gamepad on touchpad. Enable Forward a connected gamepad and
    Mix phone gyro into connected gamepad.
@@ -86,7 +98,7 @@ PHONE GYRO WITH A BLUETOOTH OR USB GAMEPAD ON ANDROID DEV.15
    normal grip. Roll the phone to steer alongside your physical stick.
    Turning mixing off restores ordinary controller forwarding.
 
-VIRTUAL GAMEPAD GYRO ON ANDROID DEV.7 AND LATER
+VIRTUAL GAMEPAD GYRO
 1. Select Touchpad and turn on Virtual gamepad on touchpad.
 2. Open Gyro profiles > Steering wheel > Apply. Hold the phone in
    landscape. You can enable Lock orientation for gamepad gyro.
@@ -108,14 +120,14 @@ OTHER ANDROID FEATURES
   Android Touchpad mode turn on Virtual gamepad on touchpad. Press the
   keyboard button while holding a stick. Check that the stick releases.
   Verify the gamepad returns to neutral. See windows/Package/README.md.
-* Use Menu > Screen preview, FPS and margins for both screen modes. Keep
+* Use Menu > Screen preview, FPS and margins in any mode. Keep
   hardware video off during Moonlight. To investigate a capture outline
   turn on GDI compatibility on Windows while Share screen is enabled.
   Verify the Android status changes to GDI. See docs/DRAWING.md.
 
 FIRST CONNECTION
-This is a development build. Test it on a trusted private network with an
-empty document. Only pair your own devices. A paired phone can control the
+Test on a trusted private network with an empty document.
+Only pair your own devices. A paired phone can control the
 signed-in desktop.
 
 1. Extract the entire ZIP. Open Desktop\UltimateRemote.exe as a regular
@@ -152,7 +164,8 @@ setting to 100%. Leave Windows Precision Touchpad off for custom pointer
 and scrolling sensitivity.
 
 For drawing, enable Share screen and choose a Windows display. Use JPEG or
-FFmpeg (CPU) when testing alongside Sunshine or Apollo. Select Drawing and handwriting in the Android menu.
+FFmpeg (CPU) when testing alongside Sunshine or Apollo. Select Drawing
+and handwriting in the Android menu.
 Tap the floating pen for color, brush, width, fade timing and Keep. Clear
 all local ink only clears the phone. Set the PC brush in the target app.
 
@@ -165,6 +178,5 @@ the app disconnects. Stop listening on the PC to disconnect all paths.
 Use Revoke to remove a paired phone.
 
 The optional service is a separate TCP relay. Leave it uninstalled for
-the first test. Windows executables are unsigned. The APKs use a temporary
-test certificate. These changes still need hardware testing and an
-independent security review. See README.md and docs/VERIFY.md for details and limitations.
+the first test. Hardware testing and an independent security review remain
+outstanding. See README.md and docs/VERIFY.md for details and limitations.

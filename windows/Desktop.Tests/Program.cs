@@ -65,5 +65,6 @@ Check(DesktopInput.ToDesktop(new Rectangle(1920,0,1280,720),1,0)==new Point(3199
 Console.WriteLine($"{checks} desktop conversion and ABI checks passed.");
 EncoderChecks.Run();
 FfmpegChecks.Run();
+FfmpegLocatorChecks.Run();
 HintPreviewChecks.Run();
 XboxChecks.Run();

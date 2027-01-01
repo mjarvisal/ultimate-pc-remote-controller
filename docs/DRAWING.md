@@ -2,7 +2,7 @@
 
 ## Quick setup
 
-1. Run Ultimate Remote on the same unlocked Windows desktop as the drawing app. With Hyper-V, select the guest if the drawing app runs there. Use dev.17 on both devices for the options below. Only the desktop owner receives a preview. The optional service only forwards TCP.
+1. Run Ultimate Remote on the same unlocked Windows desktop as the drawing app. With Hyper-V, select the guest if the drawing app runs there. Use version 0.5.0 on both devices for the options below. Only the desktop owner receives a preview. The optional service only forwards TCP.
 2. On Windows choose **Share screen** and pick the display. **Follow the Windows primary display** also follows an Apollo virtual monitor that becomes primary. Select one display by name to pause sharing when that target disappears. Be mindful that following primary can expose another screen when the virtual display closes.
 3. Start with **JPEG (default)** for a baseline alongside a game stream. On Android select **Drawing and handwriting**. Try a blank canvas in a Windows app with touch drawing enabled.
 4. Tap the floating pen at the upper left. Set brush style, width, color and persistence. **Clear all local ink** removes only the marks drawn on the phone. The PC app controls the actual brush and its own undo history.
@@ -10,13 +10,23 @@
 
 ## Software video on Windows
 
-1. Extract a trusted [Windows build of FFmpeg](https://ffmpeg.org/download.html#build-windows) to a permanent local folder. The [Gyan release essentials build](https://www.gyan.dev/ffmpeg/builds/) includes libx264 for H.264 and libx265 for HEVC. The host ZIP does not include FFmpeg.
-2. Enable **Share screen**. Leave **GDI compatibility** off. Select **Preview encoder → FFmpeg (CPU)**, click **Choose ffmpeg.exe** and select the executable in the extracted bin folder. This choice runs that program with access to the shared images. The phone cannot supply the path or command line. Normal launches restore the choice with **Restore previous configuration**. In administrator mode, choose the executable again after each launch.
-3. On the phone choose **Menu → Screen preview, FPS and margins → H.264 if allowed**. Try 10 fps, 1280 pixels and 4 Mbps. Open the preview and check the Windows status line for the active CPU codec. Try HEVC separately and compare CPU load and game frame time.
+1. Install a trusted [Windows build of FFmpeg](https://ffmpeg.org/download.html#build-windows) on a local fixed drive. The [Gyan Essentials build](https://www.gyan.dev/ffmpeg/builds/) includes libx264 for H.264 and libx265 for HEVC. You can also install the Gyan full build with `winget install --id Gyan.FFmpeg --exact`. FFmpeg is a separate download.
+2. Enable **Share screen**, leave **GDI compatibility** off and choose **Preview encoder → FFmpeg (CPU)**. The host searches automatically. Check the source and full path shown under the selector. FFmpeg receives the shared images when encoding begins.
+3. On Android choose **Menu → Screen preview, FPS and margins → H.264 if allowed**. Try 10 fps, 1280 pixels and 4 Mbps. Tap **Apply** and open the preview. Check the Windows status line for the active CPU codec. Try HEVC separately and compare CPU load and game frame time.
+
+### Finding or changing the executable
+
+- **Choose ffmpeg.exe** selects a trusted local copy manually. A valid manual selection takes priority. **Restore previous configuration** restores that choice on the next launch. If the file has moved, the host looks for an alternative and reports the detected path.
+- **Auto-detect** clears the override and searches again. Use it after installing or upgrading FFmpeg. The host resolves WinGet file links and checks the standard package folders, including when a running host has an older PATH.
+- **Administrator mode** displays the detected path but continues with JPEG until you confirm the file using **Choose ffmpeg.exe**. Confirm it again on each elevated launch and after clearing the override.
+
+Detection checks local files without starting them. Finding an executable does not confirm its publisher or codec support. If the host cannot find FFmpeg, check [the Windows search order](../windows/Desktop/README.md#ffmpeg-detection) or select the executable in the installation’s `bin` folder.
+
+### Encoding and fallback
 
 The capture worker sends the selected crop as NV12 through a private pipe. One FFmpeg process handles successive frames at the same settings. AVI chunk sizes delimit the frames locally. Only Annex B video goes into the existing encrypted preview channel. Changing encoder, display, dimensions or rate starts a new stream of pictures with a fresh keyframe. The worker releases the child on stream end, reset or idle.
 
-The CPU choice never requests a hardware encoder. Capture and scaling can still use the GPU. FFmpeg runs at below-normal priority and the host caps this mode at 30 fps. Encoding can still affect games through CPU, memory or network use. A missing executable, unsupported codec, stalled child or invalid output causes JPEG fallback. Reopen the preview or reselect the executable after correcting the issue. If the phone cannot decode video it can also request JPEG. Bluetooth-only preview and GDI compatibility always use JPEG.
+The CPU choice never requests a hardware encoder. Capture and scaling can still use the GPU. FFmpeg runs at below-normal priority and the host caps this mode at 30 fps. Encoding can still affect games through CPU, memory or network use. A missing executable, unsupported codec, stalled child or invalid output causes JPEG fallback. After correcting the issue, reopen the preview, choose another executable or click **Auto-detect**. If the phone cannot decode video it can also request JPEG. Bluetooth-only preview and GDI compatibility always use JPEG.
 
 ## Touchpad and viewport
 

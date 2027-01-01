@@ -3,7 +3,7 @@
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
          IgnorableNamespaces="uap rescap">
-  <Identity Name="UltimatePCRemote.Desktop" Publisher="CN=Local Development" Version="0.1.0.7" ProcessorArchitecture="x64"/>
+  <Identity Name="UltimatePCRemote.Desktop" Publisher="CN=Local Development" Version="0.5.0.0" ProcessorArchitecture="x64"/>
   <Properties>
     <DisplayName>Ultimate PC Remote</DisplayName>
     <PublisherDisplayName>Ultimate PC Remote</PublisherDisplayName>

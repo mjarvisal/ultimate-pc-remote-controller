@@ -15,14 +15,11 @@ internal sealed class FfmpegEncoder : IDisposable
     private readonly int inputBytes;
     private bool first = true, disposed;
 
-    internal static bool IsLocalExecutable(string path)
+    private static bool IsLocalExecutable(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path)) return false;
-        if (!OperatingSystem.IsWindows()) return true; // portable codec checks
-        if (!char.IsAsciiLetter(path[0]) || path[1] != ':' ||
-            !string.Equals(Path.GetFileName(path), "ffmpeg.exe", StringComparison.OrdinalIgnoreCase)) return false;
-        try { return new DriveInfo(path[..3]).DriveType == DriveType.Fixed; }
-        catch (IOException) { return false; }
+        // Reject replacement with a different link target between discovery and launch.
+        return !OperatingSystem.IsWindows() || FfmpegLocator.Selected(path)?.Path == path;
     }
 
     internal FfmpegEncoder(string executable, bool hevc, int width, int height, int fps, int kbps)
