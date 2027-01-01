@@ -35,6 +35,11 @@ struct Connect: View {
         NavigationStack {
             Form {
                 Section {
+                    Button { r.showTV(true) } label: {
+                        Label("TV Remote",systemImage:"tv")
+                    }
+                }
+                Section {
                     Label(r.notice,systemImage:r.busy ? "network":"desktopcomputer").monospacedDigit()
                     if !r.compare.isEmpty {
                         Text(r.compare).font(.system(.headline,design:.monospaced))
@@ -59,7 +64,7 @@ struct Connect: View {
                         Button("Connect with PIN") { r.connect(host.trimmingCharacters(in:.whitespaces),UInt16(port) ?? 0) }
                             .disabled(host.isEmpty)
                     }
-                    Section { Text("Unofficial iOS preview · 0.5.0 (1)\nUse a trusted Wi-Fi network or VPN.").font(.footnote) }
+                    Section { Text("Unofficial iOS preview · 0.6.0 (2)\nUse a trusted Wi-Fi network or VPN.").font(.footnote) }
                 }
             }.navigationTitle("Ultimate PC Remote")
             .confirmationDialog("Forget this PC and its trusted key?",isPresented:Binding(get:{forget != nil},set:{if !$0 { forget = nil }})) {

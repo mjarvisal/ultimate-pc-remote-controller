@@ -33,6 +33,17 @@ final class Remote: ObservableObject {
     @Published var busy = false
     @Published var online = false
     @Published var settings = false
+    @Published var tvMode = false
+    func showTV(_ active: Bool) {
+        guard tvMode != active else { return }
+        // Release PC holds once. Keep the PC control channel and heartbeat alive.
+        reset()
+        keyboard = 0
+        autoKeyboard = false
+        tvMode = active
+        if active { game.stop() }
+        else if online { game.start() }
+    }
     @Published var keyboard = 0
     @Published var mode = Mode.pad
     @Published var image: UIImage?
@@ -52,7 +63,7 @@ final class Remote: ObservableObject {
     var decoder = Video()
     lazy var game = Game(self)
     var clock: Double { ProcessInfo.processInfo.systemUptime }
-    var wantsPreview: Bool { mode != .pad || prefs.preview }
+    var wantsPreview: Bool { !tvMode && (mode != .pad || prefs.preview) }
     var pulling = false, mediaReady = false
     var nextPull = 0.0, heartbeat = 0.0, deadline = 0.0
     var total = 0, statsTime = 0.0
@@ -150,7 +161,7 @@ final class Remote: ObservableObject {
             link.received = { [weak self,weak link] kind,data in
                 guard let self, let link, hello else { link?.stop("Unexpected response"); return }
                 if self.online {
-                    if kind == 130 && self.prefs.follow && data.count == 1 && !self.settings {
+                    if kind == 130 && self.prefs.follow && data.count == 1 && !self.settings && !self.tvMode {
                         if data.first == 1 && self.keyboard == 0 { self.autoKeyboard = true; self.keyboard = 1 }
                         if data.first == 0 && self.autoKeyboard { self.keyboard = 0; self.autoKeyboard = false }
                     } else if kind == 136 && data.count == 4 { self.display(UInt32(data.number(0,4))) }
@@ -164,7 +175,7 @@ final class Remote: ObservableObject {
                     self.online = true
                     self.settings = false
                     self.notice = host
-                    self.game.start()
+                    if !self.tvMode { self.game.start() }
                     self.nextPull = 0
                 } else { link.stop("Pairing failed") }
             }

@@ -64,7 +64,7 @@ final class Game {
     }
     func update() {
         let p = r.prefs
-        guard r.online, !r.settings, r.keyboard == 0 else { return }
+        guard r.online, !r.tvMode, !r.settings, r.keyboard == 0 else { return }
         let virtual = p.overlay && r.mode == .pad
         let pad = p.hardware && !virtual ? GCController.controllers().first?.extendedGamepad : nil
         var state = virtual ? base : pad.map { Report($0) } ?? Report()

@@ -2,12 +2,17 @@ import SwiftUI
 
 @main struct RemoteApp: App {
     @StateObject var r = Remote()
+    @StateObject var tv = TVClient()
+    @State private var resumeTV = false
     @Environment(\.scenePhase) var phase
     @State var started = false
     var body: some Scene {
         WindowGroup {
             Group {
-                if r.online { Console(r:r) } else { Connect(r:r) }
+                if r.tvMode {
+                    TVRemoteView(tv:tv, pcOnline:r.online) { r.showTV(false) }
+                } else if r.online { Console(r:r,tv:tv) }
+                else { Connect(r:r) }
             }.preferredColorScheme(.dark).tint(.mint)
             .overlay { if phase != .active { Color.black.ignoresSafeArea() } }
             .onAppear {
@@ -16,14 +21,23 @@ import SwiftUI
             }
             .onChange(of:phase) { _,p in
                 if p == .inactive && r.online { r.reset(); r.game.stop() }
-                if p == .active && r.online { r.game.start() }
-                if p == .background { r.close() }
+                if p == .active {
+                    if r.online && !r.tvMode { r.game.start() }
+                    if resumeTV { resumeTV = false; tv.resumeLast() }
+                }
+                if p == .background {
+                    resumeTV = tv.online
+                    tv.disconnect()
+                    r.close()
+                }
             }
         }
     }
 }
 struct Console: View {
     @ObservedObject var r: Remote
+    @ObservedObject var tv: TVClient
+    @State private var quickTV = false
     @State var clear = 0
     @State var began: Date?
     @State var arm: DispatchWorkItem?
@@ -62,6 +76,7 @@ struct Console: View {
         HStack {
             Menu {
                 ForEach(Mode.allCases,id:\.self) { m in Button(m.rawValue) { r.mode = m } }
+                Button("TV Remote") { r.showTV(true) }
                 Button("Disconnect",role:.destructive) { r.close() }
             } label: { Label(r.mode.rawValue,systemImage:"square.stack") }
             Spacer()
@@ -74,6 +89,10 @@ struct Console: View {
                     Text("HOLD").gesture(DragGesture(minimumDistance:0).onChanged { _ in r.game.held = true }.onEnded { _ in r.game.held = false })
                 } else { Button("ZERO") { r.game.neutral = nil } }
             }
+            Button {
+                if tv.online { quickTV.toggle() } else { r.showTV(true) }
+            } label: { Image(systemName:tv.online ? "tv.fill":"tv") }
+                .accessibilityLabel(tv.online ? "Quick TV controls":"TV Remote")
             Button("PC") { r.autoKeyboard = false; r.keyboard = r.keyboard == 2 ? 0:2 }
             Button { r.autoKeyboard = false; r.keyboard = r.keyboard == 1 ? 0:1 } label: { Image(systemName:"keyboard") }
             Button { r.settings = true } label: { Image(systemName:"slider.horizontal.3") }
@@ -81,7 +100,9 @@ struct Console: View {
     }
     var body: some View {
         VStack(spacing:4) {
-            toolbar
+            ScrollView(.horizontal, showsIndicators:false) {
+                toolbar
+            }.fixedSize(horizontal:false, vertical:true)
             if r.keyboard == 2 { PCKeys(r:r) }
             else {
                 GeometryReader { geo in
@@ -105,6 +126,13 @@ struct Console: View {
                 if r.keyboard == 1 { Typing(r:r).padding(6) }
             }
         }
+        .overlay(alignment:.top) {
+            if quickTV && tv.online {
+                TVQuickControls(tv:tv, open:{ r.showTV(true) }, close:{ quickTV = false })
+                    .padding(.top,40)
+            }
+        }
+        .onChange(of:tv.online) { _,online in if !online { quickTV = false } }
         .sheet(isPresented:$r.settings) { Settings(r:r) }
         .onChange(of:r.mode) { _,_ in r.ink.removeAll(); r.reset(); r.requested = CGRect(x:0,y:0,width:1,height:1) }
         .onChange(of:r.keyboard) { _,_ in arm?.cancel(); began = nil; r.reset() }
