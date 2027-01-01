@@ -39,9 +39,9 @@ struct PCKeys: View {
         let shift = !held.union(sticky).isDisjoint(with:[160,161])
         let gr = held.contains(165) || sticky.contains(165)
         let layer = (gr ? 8 : caps ? 6 : 4)+(shift ? 1:0)
-        let a = layout[layer].components(separatedBy:"\\t")
+        let a = layout[layer].components(separatedBy:"\t")
         if i < a.count && !a[i].isEmpty { return a[i] }
-        let base = layout[4].components(separatedBy:"\\t")
+        let base = layout[4].components(separatedBy:"\t")
         return i < base.count ? base[i] : nil
     }
     func down(_ k: Int) {
@@ -77,7 +77,7 @@ struct PCKeys: View {
             HStack {
                 Button(layout.indices.contains(2) ? layout[2]:"US") { alt.toggle() }
                 Menu("Layout") {
-                    ForEach(Board.all.dropFirst().map { $0 },id:\\.self) { item in
+                    ForEach(Board.all.dropFirst().map { $0 },id:\.self) { item in
                         Button(item[3]) { alternate = item[0]; alt = true }
                     }
                 }
@@ -86,8 +86,8 @@ struct PCKeys: View {
             }.font(.caption)
             ScrollView([.horizontal,.vertical]) {
                 VStack(alignment:.leading,spacing:4) {
-                    ForEach(Board.rows.indices,id:\\.self) { row in
-                        HStack(spacing:4) { ForEach(Board.rows[row],id:\\.self) { k in key(k) } }
+                    ForEach(Board.rows.indices,id:\.self) { row in
+                        HStack(spacing:4) { ForEach(Board.rows[row],id:\.self) { k in key(k) } }
                     }
                 }
             }
