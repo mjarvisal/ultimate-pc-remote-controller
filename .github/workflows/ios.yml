@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 30
     defaults:
       run:
@@ -45,7 +45,7 @@ jobs:
             ios/*.zip
             ios/SHA256SUMS
   prerelease:
-    needs: test
+    needs: [test, preflight]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[ios-preview-1]')
     runs-on: ubuntu-latest
     permissions:
@@ -65,3 +65,11 @@ jobs:
             --notes "Native iPhone and iPad preview for iOS 17+. Requires the Windows 0.5.0 host. Wi-Fi or VPN only. The unsigned IPA needs personal signing before installation. The Simulator ZIP runs in Xcode Simulator only. No App Store or TestFlight distribution. Physical device and Windows interoperability testing is pending. See [setup and limitations](https://github.com/$GH_REPO/blob/$GITHUB_SHA/ios/README.md)." \
             UltimateRemote-unsigned.ipa UltimateRemote-Simulator.zip SHA256SUMS
           gh release view ios-v0.5.0-preview.1 --json url,assets,isPrerelease
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - working-directory: ios
+        run: |
+          python3 layouts.py
+          swiftc -frontend -parse App/*.swift Tests/*.swift
