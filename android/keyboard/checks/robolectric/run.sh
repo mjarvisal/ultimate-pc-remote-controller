@@ -43,6 +43,8 @@ if [[ $remote == true ]]; then
     zxing="$root/android/app/libs/core-3.5.3.jar"
     echo "8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82  $zxing" | sha256sum --check --quiet
     cp="$cp:$zxing"
+    source "$root/tools/tv-dependencies.sh"
+    for jar in "${tv_jars[@]}"; do cp="$cp:$jar"; done
     sources+=("$root"/android/app/src/main/java/eu/pulzargames/remote/*.java)
     if [[ $# -eq 0 ]]; then set -- "$root"/android/app/checks/robolectric/*Test.java; fi
     suites=()

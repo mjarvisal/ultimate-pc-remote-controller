@@ -12,6 +12,7 @@ import android.view.Display;
 import android.view.View;
 
 import java.util.EnumSet;
+import java.util.function.BooleanSupplier;
 
 final class AirMouse implements SensorEventListener {
     // The menu and the sensor path share the same preference keys and defaults.
@@ -36,7 +37,9 @@ final class AirMouse implements SensorEventListener {
     private final EnumSet<Direction> inversions = EnumSet.noneOf(Direction.class);
     private final SensorManager sensors;
     private final View display;
-    private final Link link;
+    interface MotionSink { void move(int dx, int dy); }
+    private final MotionSink target;
+    private final BooleanSupplier connected;
     private final AimProjection projection = new AimProjection();
     private final float[] matrix = new float[9];
     private Sensor active;
@@ -47,8 +50,13 @@ final class AirMouse implements SensorEventListener {
     boolean point = true;
 
     AirMouse(View owner, Link link) {
+        this(owner, link::connected, link::move);
+    }
+
+    AirMouse(View owner, BooleanSupplier connected, MotionSink target) {
         display = owner;
-        this.link = link;
+        this.connected = connected;
+        this.target = target;
         sensors = owner.getContext().getSystemService(SensorManager.class);
     }
 
@@ -115,7 +123,7 @@ final class AirMouse implements SensorEventListener {
     Direction activeDirection() { return resolve(detectCover(display.getDisplay())); }
 
     @Override public void onSensorChanged(SensorEvent event) {
-        if (active == null || event.sensor != active || event.timestamp < listenFromNs || !link.connected()) return;
+        if (active == null || event.sensor != active || event.timestamp < listenFromNs || !connected.getAsBoolean()) return;
         Display screen = display.getDisplay();
         if (screen == null) return;
         int rotation = screen.getRotation();
@@ -138,6 +146,6 @@ final class AirMouse implements SensorEventListener {
         }
         // Apply pitch exactly once for both the fused and fallback sensor paths.
         int dx = projection.x, dy = invertedY ? -projection.y : projection.y;
-        if (dx != 0 || dy != 0) link.move(dx,dy);
+        if (dx != 0 || dy != 0) target.move(dx,dy);
     }
 }

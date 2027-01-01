@@ -2,6 +2,10 @@
 
 The controller requires Android 10 or later. The included keyboard is optional. Configure it before pairing because opening another activity closes the remote session.
 
+## TV Remote
+
+Tap the top-left TV icon to control an LG webOS or Samsung Tizen TV on your local network. With both a PC and TV connected, tap for quick controls or hold for the full remote. You can opt in to hardware volume keys in the full remote. See [TV setup, controls and limitations](../../docs/TV.md).
+
 ## Connect a Windows PC
 
 1. On Windows, start the host on the LAN or VPN interface. For Bluetooth, bond the phone and PC in their system settings and enable the Windows Bluetooth listener.

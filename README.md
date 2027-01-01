@@ -1,10 +1,12 @@
 # Ultimate PC Remote
 
-**Version 0.5.0 · Windows 11 x64 and Android 10 or later**
+**Mobile 0.6.0 draft · Android 10+, iOS and iPadOS 17+ · Windows host 0.5.0**
+
+[TV Remote](docs/TV.md) connects directly to supported LG webOS and Samsung Tizen TVs. Use it on its own or keep the PC connected and adjust the TV from the gamepad, touchpad or drawing screen. The mobile draft is available to repository collaborators in GitHub Releases. [iPhone and iPad setup](ios/README.md)
 
 Use your phone as a touchpad, air mouse, keyboard, gamepad or zoomable drawing surface for a signed-in Windows desktop. Connect over Wi-Fi, VPN or Bluetooth. [Set up a first connection](#connect-in-five-steps) on a trusted network.
 
-## Downloads
+## Published 0.5.0 downloads
 
 | File | When to install it |
 | --- | --- |

@@ -4,13 +4,15 @@ import android.content.Context;
 import android.graphics.*;
 import android.view.*;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import static android.view.View.MeasureSpec.*;
 
-/** Four ordinary controls, with a floating pen button only while drawing. */
+/** Five ordinary controls, with a floating pen button only while drawing. */
 final class Controls extends ViewGroup {
     final RemotePad pad;
     final VirtualPad virtualPad;
-    final Icon menu, keyboard, air, pen;
+    final Icon menu, keyboard, air, pen, tv;
+    final LinearLayout tvQuick;
     final AirButton airButton;
     GamepadMotion buttonMotion;
     private final float d;
@@ -34,6 +36,9 @@ final class Controls extends ViewGroup {
         pen.setVisibility(GONE);
         pen.setOnClickListener(v -> pad.openInkMenu());
         pad.drawingButton = pen;
+        addView(tv = new Icon(context, Kind.TV, "TV Remote"));
+        addView(tvQuick = new LinearLayout(context));
+        tvQuick.setVisibility(INVISIBLE);
     }
 
     void overlay(boolean requested) {
@@ -48,6 +53,10 @@ final class Controls extends ViewGroup {
         int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
             int i = e.getActionIndex();
+            // TV controls may overlay the gamepad. Keep an existing PC gesture
+            // intact when a second finger only targets the independent TV.
+            float tx = e.getX(i), ty = e.getY(i);
+            if (inside(tv,tx,ty) || inside(tvQuick,tx,ty)) return super.dispatchTouchEvent(e);
             // The other finger can already click on the pad while aiming.
             if (action == MotionEvent.ACTION_POINTER_DOWN && air.isPressed())
                 airButton.dismissTap();
@@ -59,6 +68,11 @@ final class Controls extends ViewGroup {
             }
         }
         return super.dispatchTouchEvent(e);
+    }
+
+    private static boolean inside(View view, float x, float y) {
+        return view.getVisibility() == VISIBLE && x >= view.getLeft() && x < view.getRight()
+                && y >= view.getTop() && y < view.getBottom();
     }
 
     private Rect local(View v) {
@@ -76,6 +90,9 @@ final class Controls extends ViewGroup {
         int square = makeMeasureSpec(size, EXACTLY);
         menu.measure(square, square);
         pen.measure(square, square);
+        tv.measure(square, square);
+        int quickWidth = Math.max(1, Math.min(Math.round(296*d), availableW - Math.round(availableW*.06f+16*d)));
+        tvQuick.measure(makeMeasureSpec(quickWidth, EXACTLY), square);
         keyboard.measure(makeMeasureSpec(Math.round(size * 1.65f), EXACTLY), square);
         virtualPad.measure(makeMeasureSpec(availableW, EXACTLY), makeMeasureSpec(availableH, EXACTLY));
         int gap = Math.round(d*5);
@@ -102,6 +119,15 @@ final class Controls extends ViewGroup {
         int right = x+w-insetX, bottom = y+h-insetY;
         menu.layout(right-size, y+insetY, right, y+insetY+size);
         pen.layout(x+insetX, y+insetY, x+insetX+size, y+insetY+size);
+        int tvLeft = x + insetX + (pen.getVisibility()==VISIBLE ? size + gap : 0);
+        tv.layout(tvLeft, y+insetY, tvLeft+size, y+insetY+size);
+        int qw = tvQuick.getMeasuredWidth();
+        int qx = tv.getRight() + gap, qy = y+insetY;
+        if (qx + qw + gap > menu.getLeft() || (virtualPad.getVisibility()==VISIBLE && w < h*1.25f)) {
+            qx = x + (w - qw)/2;
+            qy = tv.getBottom()+gap;
+        }
+        tvQuick.layout(qx,qy,qx+qw,qy+size);
         int kx = x + (w - kw) / 2;
         if (band < insetY + size && side >= kw + 2*gap)
             kx = leftHanded ? x+w-side+(side-kw)/2 : x+(side-kw)/2;
@@ -114,12 +140,12 @@ final class Controls extends ViewGroup {
             // movement would reset held sticks and shrink the controls.
             virtualPad.layout(x,y,x+w,y+h);
             Rect home = new Rect(ax-x,ay-y,ax-x+diameter,ay-y+diameter);
-            virtualPad.reserve(local(keyboard),local(menu),null,home);
+            virtualPad.reserve(local(keyboard),local(menu),local(tv),home);
         }
         airButton.layout(x+insetX,y+insetY,right,bottom,ax,ay);
     }
 
-    enum Kind { MENU, KEYS, AIR, PEN }
+    enum Kind { MENU, KEYS, AIR, PEN, TV }
 
     final class Icon extends View {
         private final Kind kind;
@@ -163,6 +189,10 @@ final class Controls extends ViewGroup {
                 p.setTypeface(Typeface.DEFAULT_BOLD);
                 p.setTextSize(6.6f);
                 c.drawText(buttonMotion.holdMode() ? "HOLD" : "ZERO",0,16,p);
+            } else if (kind == Kind.TV) {
+                c.drawRoundRect(-13, -10, 13, 6, 3, 3, p);
+                c.drawLine(-6, 10, 6, 10, p);
+                c.drawLine(0, 6, 0, 10, p);
             } else if (kind == Kind.MENU) {
                 for (int i = -6; i <= 6; i += 6) c.drawLine(-10, i, 10, i, p);
             } else if (kind == Kind.KEYS) {

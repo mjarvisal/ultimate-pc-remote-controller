@@ -17,6 +17,7 @@ public final class MainActivity extends Activity implements Link.Listener {
     Controls controls;
     HardwarePad gamepad;
     AirMouse air;
+    TvPanel tv;
     private GyroProfile gyroProfile;
     private boolean orientationLocked, sensorMissing, forwardGamepad, hardwareGyro;
     Options options;
@@ -36,6 +37,7 @@ public final class MainActivity extends Activity implements Link.Listener {
         air = new AirMouse(controls, link);
         gamepad = new HardwarePad(this);
         options = new Options(this);
+        tv = new TvPanel(this);
         // Keep the paired PC's desktop and pairing data out of screenshots and recent tasks.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if (Build.VERSION.SDK_INT >= 30) {
@@ -194,6 +196,7 @@ public final class MainActivity extends Activity implements Link.Listener {
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (foreground && tv != null && tv.volumeKey(e)) return true;
         if (canControl()) {
             if ((forwardGamepad || virtualEnabled) && gamepad.key(e)) return true;
             if (e.getDeviceId() > 0 && e.isFromSource(InputDevice.SOURCE_KEYBOARD)
@@ -232,6 +235,12 @@ public final class MainActivity extends Activity implements Link.Listener {
         if (focus && pendingHint) controls.post(() -> { if (pendingHint) keyboardHint(true); });
     }
 
+    void showTV() {
+        releaseInputs();
+        keyboard(false);
+        tv.open();
+    }
+
     void showPreviewSettings() { new PreviewSettings(this).show(); }
     @Override public void displayChanged() {
         if(foreground && !isDestroyed())controls.pad.displayChanged();
@@ -251,6 +260,7 @@ public final class MainActivity extends Activity implements Link.Listener {
     @Override protected void onResume() {
         super.onResume();
         foreground = true;
+        tv.resume();
         getSystemService(InputManager.class).registerInputDeviceListener(gamepad, null);
         if(autoResume && scanned==null && !returnToMenu) link.resumeLast();
         autoResume=false;
@@ -273,6 +283,7 @@ public final class MainActivity extends Activity implements Link.Listener {
     @Override protected void onPause() {
         autoResume=link.connected();
         foreground = false;
+        tv.pause();
         getSystemService(InputManager.class).unregisterInputDeviceListener(gamepad);
         releaseInputs();
         keyboard(false);
@@ -283,6 +294,7 @@ public final class MainActivity extends Activity implements Link.Listener {
     }
 
     @Override protected void onDestroy() {
+        tv.close();
         options.dismiss();
         super.onDestroy();
     }
@@ -310,7 +322,7 @@ public final class MainActivity extends Activity implements Link.Listener {
             else controls.pad.syncTouchpadPreview();
         }
         refreshOverlay();
-        if (foreground && !options.showing() && pairDialog == null) toast(message);
+        if (foreground && !options.showing() && !tv.showing() && pairDialog == null) toast(message);
     }
 
     @Override public void pairing(String fingerprint, String pin) {

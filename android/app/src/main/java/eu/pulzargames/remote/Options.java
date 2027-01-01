@@ -69,7 +69,8 @@ final class Options {
         body.setFocusableInTouchMode(true);
         scroll.addView(body);
 
-        heading("Connection");
+        action("TV Remote  ·  LG and Samsung", () -> { dismiss(); a.showTV(); });
+        heading("PC connection");
         status = note(a.lastStatus);
         status.setTextColor(MINT);
         var saved=a.link.servers();

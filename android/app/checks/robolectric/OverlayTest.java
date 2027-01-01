@@ -138,7 +138,7 @@ public class OverlayTest {
             for (var c : pad.controls) {
                 assertTrue(c.key.name(), root.virtualPad.hit(c.x, c.y));
                 Finger center = button(0, c.key);
-                for (View reserved : List.of(root.keyboard, root.air, root.menu)) {
+                for (View reserved : List.of(root.keyboard, root.air, root.menu, root.tv)) {
                     Rect bounds = new Rect();
                     reserved.getHitRect(bounds);
                     assertFalse(c.key.name(), bounds.intersects((int)(center.x-c.w), (int)(center.y-c.h),
@@ -783,6 +783,70 @@ public class OverlayTest {
         send(SECOND_UP, a, blank);
         send(ACTION_UP, a);
         buttons(4, 0);
+    }
+
+    // Stub both transports at the socket boundary. The TV driver handles commands
+    // normally, but never opens the test socket or starts a discovery thread.
+    private TvClient tv(boolean lg) throws Exception {
+        TvClient tv = getField(activity.tv,"client");
+        tv.selected = new TvClient.Device("192.168.10.20",lg,"Living room","");
+        tv.connected = true;
+        var socket = new TvSocket(TvProtocol.endpoint(tv.selected.host,lg,""),"",
+                new android.os.Handler(Looper.getMainLooper()),tv);
+        setField(tv,"primary",socket);
+        return tv;
+    }
+
+    @Test public void tvVolumeAndQuickControlsDoNotReleaseHeldGamepad() throws Exception {
+        TvClient tv = tv(false);
+        shadowOf(Looper.getMainLooper()).idle();
+        layout(411,860);
+        Finger x = button(9,X), toggle = center(3,root.tv);
+        send(ACTION_DOWN,x);
+        send(SECOND_DOWN,x,toggle);
+        send(SECOND_UP,x,toggle);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(View.VISIBLE,root.tvQuick.getVisibility());
+        assertTrue("After opening TV controls",root.virtualPad.engaged());
+        Finger mute = new Finger(4,root.tvQuick.getLeft()+root.tvQuick.getWidth()*.30f,
+                root.tvQuick.getTop()+root.tvQuick.getHeight()*.50f);
+        send(SECOND_DOWN,x,mute);
+        send(SECOND_UP,x,mute);
+        var vol = new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_VOLUME_UP);
+        assertFalse(activity.tv.volumeKey(vol));
+        activity.prefs.edit().putBoolean("tvVolumeKeys",true).apply();
+        assertTrue(activity.dispatchKeyEvent(vol));
+        assertTrue(root.virtualPad.engaged());
+        assertTrue(activity.link.connected());
+        assertTrue(tv.connected);
+        send(ACTION_UP,x);
+        buttons(16,0);
+        tv.disconnect();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(activity.tv.volumeKey(vol));
+        assertEquals(View.INVISIBLE,root.tvQuick.getVisibility());
+        assertTrue(activity.link.connected());
+    }
+
+    @Test public void fullTvRemotePreservesDrawingAndIgnoresPcDisconnect() throws Exception {
+        TvClient tv = tv(true);
+        root.pad.select(RemotePad.Mode.DRAW);
+        layout(411,860);
+        assertFalse(Rect.intersects(bounds(root.pen),bounds(root.tv)));
+        root.tv.performLongClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(activity.tv.showing());
+        assertEquals(RemotePad.Mode.DRAW, root.pad.mode);
+        assertTrue(activity.link.connected());
+        activity.link.disconnect();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(tv.connected);
+        assertTrue(activity.tv.showing());
+        android.app.Dialog dialog = getField(activity.tv,"panel");
+        dialog.dismiss();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(activity.tv.showing());
+        assertTrue(tv.connected);
     }
 
     @Test public void keyboardClickWorksDuringAPressAndPadStaysOffUntilImeHides() throws Exception {

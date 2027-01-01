@@ -91,6 +91,9 @@ PY
         echo "8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82  $zxing" | sha256sum --check
         dependencies+=("$zxing")
         classpath="$classpath:$zxing"
+        source "$project/tools/tv-dependencies.sh"
+        dependencies+=("${tv_jars[@]}")
+        for jar in "${tv_jars[@]}"; do classpath="$classpath:$jar"; done
     fi
     find "${sources[@]}" -name '*.java' -print0 | \
         xargs -0 javac --release 17 -encoding UTF-8 -cp "$classpath" -d "$build/classes"

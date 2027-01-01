@@ -57,6 +57,8 @@ final class AirButton implements View.OnTouchListener {
         }
         bounds.reset(left,top,right,bottom,size,homeX,homeY);
         bounds.exclude(root.menu);
+        bounds.exclude(root.tv);
+        bounds.exclude(root.tvQuick);
         bounds.exclude(root.keyboard);
         bounds.exclude(root.pen);
         root.pad.reservePreview(bounds);
