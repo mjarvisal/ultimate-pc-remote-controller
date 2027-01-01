@@ -8,6 +8,8 @@ namespace UltimateRemote;
 internal readonly record struct PreviewJob(Guid Stream, int Revision, Rectangle Display,
     float X, float Y, float W, float H, int MaxW, int MaxH, int Codec, int Fps, int Kbps, bool Radio)
 {
+    internal const int MaxImageBytes = 1048576 - 32;
+    public string? FfmpegPath { get; init; }
     public string MonitorKey { get; init; } = "";
     public bool GdiOnly { get; init; }
 
@@ -17,12 +19,13 @@ internal readonly record struct PreviewJob(Guid Stream, int Revision, Rectangle 
     {
         MonitorKey = monitorKey,
         GdiOnly = compatibility,
+        FfmpegPath = compatibility ? null : FfmpegPath,
         Codec = compatibility ? 0 : Codec,
         Fps = compatibility ? Math.Min(Fps, 15) : Fps
     };
 
     internal static PreviewJob Parse(Guid stream, int revision, Rectangle display,
-        byte[] b, bool video, bool radio, bool hardware)
+        byte[] b, bool video, bool radio, bool hardware, string? ffmpegPath = null)
     {
         Require(b.Length == (video ? 32 : 24));
         float x = ReadSingleBigEndian(b), y = ReadSingleBigEndian(b.AsSpan(4)),
@@ -36,15 +39,19 @@ internal readonly record struct PreviewJob(Guid Stream, int Revision, Rectangle 
             codec=b[24]; fps=b[25]; rate=ReadInt32BigEndian(b.AsSpan(28));
             Require(codec <= 2 && fps is >= 5 and <= 120 && rate is >= 500 and <= 40000 && b[26]==0 && b[27]==0);
         }
-        if (!hardware || radio) codec=0;
+        // This path comes only from the desktop operator, never from a preview packet.
+        bool software = !string.IsNullOrWhiteSpace(ffmpegPath);
+        if (radio || (!hardware && !software)) codec=0;
+        if (software) fps=Math.Min(fps,30);
         if (codec==0) fps=Math.Min(fps,15);
         int limit=radio?512:2048;
         return new(stream, revision, display, x, y, w, h, Math.Min(mw,limit), Math.Min(mh,limit),
-            codec, radio?3:fps, radio?384:rate, radio);
+            codec, radio?3:fps, radio?384:rate, radio)
+            { FfmpegPath = codec != 0 && software ? ffmpegPath : null };
     }
     internal byte[] Packet(int width,int height,int codec,bool key,bool wgc,int actualFps,int serial,byte[] data)
     {
-        Require(data.Length is > 0 and <= 1048576-32);
+        Require(data.Length is > 0 and <= MaxImageBytes);
         var b = new byte[32+data.Length];
         WriteSingleBigEndian(b,X); WriteSingleBigEndian(b.AsSpan(4),Y);
         WriteSingleBigEndian(b.AsSpan(8),W); WriteSingleBigEndian(b.AsSpan(12),H);

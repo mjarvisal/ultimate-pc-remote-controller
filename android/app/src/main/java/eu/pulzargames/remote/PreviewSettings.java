@@ -8,8 +8,13 @@ import android.widget.*;
 import java.util.Locale;
 import java.util.function.IntFunction;
 
-/** The remote and desktop owner can independently turn off hardware video. */
+/** Preview layout is local. The PC owner chooses the encoder. */
 final class PreviewSettings {
+    static final int DEFAULT_MARGIN=5;
+    private static final int MAX_MARGIN=25;
+    static int margin(SharedPreferences prefs) {
+        return Math.max(0, Math.min(MAX_MARGIN, prefs.getInt("previewMargin",DEFAULT_MARGIN)));
+    }
     private static final String[] CODECS={"JPEG · no video encoder","H.264 if allowed","HEVC if allowed"};
     private final MainActivity a;
     private final LinearLayout body;
@@ -50,6 +55,15 @@ final class PreviewSettings {
         ScrollView scroll=new ScrollView(a);scroll.addView(body);
         PreviewRate current=PreviewRate.rate(prefs);
         TextView status=text(a.link.previewState(),false);status.setTextColor(mint);
+        Switch touchpad=new Switch(a);
+        touchpad.setChecked(prefs.getBoolean("touchpadPreview",false));
+        touchpad.setText("Show preview on touchpad");
+        touchpad.setMinHeight(a.dp(48));
+        touchpad.setSwitchPadding(a.dp(12));
+        body.addView(touchpad);
+        text("Show the shared screen behind the touchpad. Swipes still move the pointer and two fingers scroll.",false);
+        SeekBar margin=slider(0,MAX_MARGIN,margin(prefs),n->"Preview margin   "+(n==0?"0% (0 px)":n+"% per side"));
+        text("The image keeps its shape. Extra space can remain on two sides. Small margins may put controls over the picture.",false);
         SeekBar fps=slider(5,120,current.fps,n->"Frame rate limit   "+n+" fps");
         SeekBar size=slider(0,LIMITS.length-1,Math.max(0,Math.min(LIMITS.length-1,prefs.getInt("videoSize",3))),n->"Resolution limit   "+LIMITS[n]+" px long edge");
         text("For use alongside Sunshine or Apollo, start with 10 fps and 4 Mbps. Local ink follows your hand between frames.",false);
@@ -60,7 +74,7 @@ final class PreviewSettings {
         codec.setAdapter(options);codec.setSelection(current.codec);
         codec.setMinimumHeight(a.dp(48));codec.setContentDescription("Preferred preview codec");
         body.addView(codec);
-        text("Hardware video requires Allow hardware video on Windows and a compatible phone. JPEG and GDI compatibility are capped at 15 fps. Bluetooth uses compact JPEG only.",false);
+        text("For H.264 or HEVC, choose FFmpeg (CPU, up to 30 fps) or Hardware video on Windows. JPEG and GDI compatibility are capped at 15 fps. Bluetooth uses compact JPEG only.",false);
         SeekBar bitrate=slider(1,80,current.kbps/500,n->String.format(Locale.getDefault(),"Bandwidth target   %.1f Mbps",n*.5));
         Switch adaptive=new Switch(a);
         adaptive.setChecked(current.adaptive);
@@ -69,15 +83,21 @@ final class PreviewSettings {
         adaptive.setSwitchPadding(a.dp(12));
         body.addView(adaptive);
         text("Under load the preview can shrink or slow down. Zooming prioritizes source detail. Changing these limits leaves the controller connected.",false);
-        AlertDialog dialog=new AlertDialog.Builder(a).setTitle("Touch and drawing preview").setView(scroll)
+        AlertDialog dialog=new AlertDialog.Builder(a).setTitle("Screen preview").setView(scroll)
             .setPositiveButton("Apply",(d,i)->{
-                prefs.edit().putInt("videoCodec",codec.getSelectedItemPosition())
+                boolean restart=current.codec!=codec.getSelectedItemPosition() || current.fps!=fps.getProgress()
+                    || current.kbps!=bitrate.getProgress()*500 || current.edge!=LIMITS[size.getProgress()]
+                    || current.adaptive!=adaptive.isChecked();
+                prefs.edit().putBoolean("touchpadPreview",touchpad.isChecked()).putInt("previewMargin",margin.getProgress())
+                    .putInt("videoCodec",codec.getSelectedItemPosition())
                     .putInt("videoFps",fps.getProgress()).putInt("videoKbps",bitrate.getProgress()*500)
                     .putInt("videoSize",size.getProgress()).putBoolean("adaptiveVideo",adaptive.isChecked()).apply();
-                a.link.previewPreferencesChanged();
+                a.controls.pad.previewOptions(touchpad.isChecked(),margin.getProgress());
+                if(restart)a.link.previewPreferencesChanged();
             }).setNegativeButton("Cancel",null).setNeutralButton("Reset",null).create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+            touchpad.setChecked(false);margin.setProgress(DEFAULT_MARGIN);
             codec.setSelection(1);fps.setProgress(10);bitrate.setProgress(8);size.setProgress(3);adaptive.setChecked(true);
         });
         Runnable refresh=new Runnable(){@Override public void run(){

@@ -467,6 +467,201 @@ public class OverlayTest {
         assertTrue(frames.isEmpty());
     }
 
+    private byte[] previewRequest() { return getField(activity.link,"viewport"); }
+
+    private void previewFrame() {
+        root.pad.showFrame(android.graphics.Bitmap.createBitmap(160,90,
+                android.graphics.Bitmap.Config.ARGB_8888),0,0,1,1);
+    }
+
+    @Test public void touchpadPreviewIsOptInAndResetRestoresTheFivePercentMargin() {
+        normalAirMouse();
+        assertNull(previewRequest());
+        previewFrame();
+        assertNull(getField(root.pad,"desktop"));
+        activity.showPreviewSettings();
+        AlertDialog settings = ShadowAlertDialog.getLatestAlertDialog();
+        var views = new ArrayList<View>();
+        View window = settings.getWindow().getDecorView();
+        window.findViewsWithText(views,"Show preview on touchpad",View.FIND_VIEWS_WITH_TEXT);
+        Switch touchpad = (Switch)views.get(0);
+        assertFalse(touchpad.isChecked());
+        touchpad.setChecked(true);
+        views.clear();
+        window.findViewsWithText(views,"Preview margin",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+        android.widget.SeekBar margin = (android.widget.SeekBar)views.get(0);
+        assertEquals(5,margin.getProgress());
+        margin.setProgress(0);
+        assertNull(previewRequest());
+        settings.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(activity.prefs.getBoolean("touchpadPreview",false));
+        assertEquals(0,PreviewSettings.margin(activity.prefs));
+        assertNotNull(previewRequest());
+        previewFrame();
+        assertNotNull(getField(root.pad,"desktop"));
+        Viewport v = getField(root.pad,"view");
+        assertEquals(0,v.left,.001f);
+        assertEquals(root.pad.getWidth(),v.width,.001f);
+        assertEquals(16f/9,v.width/v.height,.001f);
+
+        activity.showPreviewSettings();
+        settings = ShadowAlertDialog.getLatestAlertDialog();
+        settings.getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+        settings.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(activity.prefs.getBoolean("touchpadPreview",true));
+        assertEquals(5,PreviewSettings.margin(activity.prefs));
+        assertNull(previewRequest());
+        assertNull(getField(root.pad,"desktop"));
+        previewFrame(); // Late callback from an old pull must not restore it.
+        assertNull(getField(root.pad,"desktop"));
+    }
+
+    @Test public void touchpadPreviewKeepsRelativeInputDuringExpiryAndDisplayChanges() throws Exception {
+        normalAirMouse();
+        activity.prefs.edit().putBoolean("touchpadPreview",true).apply();
+        activity.applyOptions();
+        previewFrame();
+        Finger one = center(7,root.pad);
+        Finger two = new Finger(7,one.x+activity.dp(32),one.y);
+        send(ACTION_DOWN,one);
+        send(ACTION_MOVE,two);
+        send(ACTION_UP,two);
+        send(ACTION_DOWN,one);
+        send(ACTION_UP,one);
+        assertTrue(ByteBuffer.wrap(next(2)).getInt()>0);
+        assertArrayEquals(new byte[]{1,1},next(3));
+        assertArrayEquals(new byte[]{1,0},next(3));
+        send(ACTION_DOWN,one);
+        advance(1600);
+        assertArrayEquals(new byte[]{1,1},next(3));
+        assertNull(getField(root.pad,"desktop"));
+        previewFrame();
+        activity.displayChanged();
+        assertNull(getField(root.pad,"desktop"));
+        assertNotNull(previewRequest());
+        assertTrue(frames.isEmpty());
+        send(ACTION_UP,one);
+        assertArrayEquals(new byte[]{1,0},next(3));
+        assertTrue(frames.isEmpty());
+    }
+
+    @Test public void previewMarginAppliesToAllModesWithoutChangingTouchCoordinatesOrLosingZoom() {
+        normalAirMouse();
+        for (RemotePad.Mode mode : RemotePad.Mode.values()) {
+            root.pad.previewOptions(true,5);
+            root.pad.select(mode);
+            layout(411,860);
+            previewFrame();
+            Viewport v = getField(root.pad,"view");
+            assertEquals(root.pad.getWidth()*.05f,v.left,.01f);
+            if (mode == RemotePad.Mode.DRAW)
+                v.zoomPan(v.left+v.width/2,v.top+v.height/2,v.left+v.width/2,v.top+v.height/2,4);
+            byte[] before = previewRequest();
+            root.pad.previewOptions(true,0);
+            assertSame(before,previewRequest());
+            assertEquals(0,v.left,.01f);
+            assertEquals(.5f,v.desktopX(root.pad.getWidth()/2f),.001f);
+            assertEquals(.5f,v.desktopY(root.pad.getHeight()/2f),.001f);
+            assertEquals(mode == RemotePad.Mode.DRAW ? .25f : 1f,v.extent,.001f);
+            layout(860,411);
+            assertEquals(0,v.top,.01f);
+            assertEquals(root.pad.getHeight(),v.height,.01f);
+            root.pad.previewOptions(true,25);
+            assertEquals(root.pad.getHeight()*.25f,v.top,.01f);
+        }
+        root.pad.select(RemotePad.Mode.PAD);
+        assertEquals(1f,ByteBuffer.wrap(previewRequest()).getFloat(8),0f);
+        activity.link.disconnect();
+        advance(10);
+        assertNull(previewRequest());
+        assertNull(getField(root.pad,"desktop"));
+    }
+
+    private Viewport drawingPreview() {
+        root.pad.select(RemotePad.Mode.DRAW);
+        layout(411,860);
+        root.pad.showFrame(android.graphics.Bitmap.createBitmap(160,90,
+                android.graphics.Bitmap.Config.ARGB_8888),0,0,1,1);
+        layout(411,860);
+        setField(activity.link,"displayed",1); // Allow actual absolute-touch packets.
+        return getField(root.pad,"view");
+    }
+
+    private Finger previewPoint(Viewport v, int id, float u, float w) {
+        return new Finger(id,root.pad.getLeft()+v.left+v.width*u,root.pad.getTop()+v.top+v.height*w);
+    }
+
+    @Test public void drawingPanKeepsZoomMovesTheRequestedCropAndNeverInks() throws Exception {
+        Viewport v = drawingPreview();
+        Finger left = previewPoint(v,2,.4f,.5f), right = previewPoint(v,7,.6f,.5f);
+        send(ACTION_DOWN,left);
+        send(SECOND_DOWN,left,right);
+        send(ACTION_MOVE,previewPoint(v,2,.3f,.5f),previewPoint(v,7,.7f,.5f));
+        assertEquals(.5f,v.extent,.0001f);
+        // Transition from pinch to parallel movement. A small change in
+        // finger spacing should not change zoom or the point under the midpoint.
+        left = previewPoint(v,2,.39f,.6f);
+        right = previewPoint(v,7,.81f,.6f);
+        send(ACTION_MOVE,left,right);
+        send(SECOND_UP,left,right);
+        send(ACTION_MOVE,previewPoint(v,2,.49f,.65f));
+        send(ACTION_UP,left);
+        assertEquals(.5f,v.extent,.0001f);
+        assertEquals(.2f,v.x,.0001f);
+        assertEquals(.2f,v.y,.0001f);
+        ByteBuffer crop = ByteBuffer.wrap((byte[])getField(activity.link,"viewport"));
+        assertEquals(v.x,crop.getFloat(),0);
+        assertEquals(v.y,crop.getFloat(),0);
+        assertEquals(v.extent,crop.getFloat(),0);
+        assertEquals(v.extent,crop.getFloat(),0);
+        assertTrue(root.pad.ink.empty());
+        assertTrue(frames.isEmpty());
+
+        Finger point = previewPoint(v,4,.6f,.6f);
+        send(ACTION_DOWN,point);
+        send(ACTION_UP,point);
+        ByteBuffer down = ByteBuffer.wrap(next(8));
+        assertEquals(0,down.get(1));
+        assertEquals(.5f,down.getFloat(2),.0001f);
+        assertEquals(.5f,down.getFloat(6),.0001f);
+        assertEquals(2,next(8)[1]);
+        assertTrue(frames.isEmpty());
+    }
+
+    @Test public void drawingPanThroughLetterboxDoesNotDriftAndCancelAllowsFreshPinch() {
+        Viewport v = drawingPreview();
+        v.zoomPan(v.left+v.width/2,v.top+v.height/2,v.left+v.width/2,v.top+v.height/2,4);
+        Finger left = previewPoint(v,2,.4f,.5f), right = previewPoint(v,7,.6f,.5f);
+        send(ACTION_DOWN,left);
+        send(SECOND_DOWN,left,right);
+        send(ACTION_MOVE,previewPoint(v,2,.4f,1.1f),previewPoint(v,7,.6f,1.1f));
+        send(ACTION_MOVE,previewPoint(v,2,.4f,1.2f),previewPoint(v,7,.6f,1.2f));
+        assertEquals(.2f,v.y,.0001f);
+        assertEquals(.25f,v.extent,.0001f);
+        send(ACTION_CANCEL,left,right);
+        send(ACTION_DOWN,left);
+        send(SECOND_DOWN,left,right);
+        send(ACTION_MOVE,previewPoint(v,2,.3f,.5f),previewPoint(v,7,.7f,.5f));
+        assertEquals(.125f,v.extent,.0001f);
+        send(ACTION_CANCEL,left,right);
+        assertTrue(root.pad.ink.empty());
+        assertTrue(frames.isEmpty());
+    }
+
+    @Test public void drawingKeepsNativeMultitouchWhenLocalZoomIsOff() throws Exception {
+        Viewport v = drawingPreview();
+        root.pad.localZoom = false;
+        Finger left = previewPoint(v,2,.4f,.5f), right = previewPoint(v,7,.6f,.5f);
+        send(ACTION_DOWN,left);
+        send(SECOND_DOWN,left,right);
+        send(SECOND_UP,left,right);
+        send(ACTION_UP,left);
+        for (int phase : new int[]{0,0,2,2}) assertEquals(phase,next(8)[1]);
+        assertTrue(frames.isEmpty());
+    }
+
     @Test public void customPlacementKeepsPreviewAndGamepadUsableAndReturnsOnTouchpad() {
         normalAirMouse();
         Finger middle = center(7,root.pad);

@@ -111,7 +111,7 @@ final class Options {
             note("Enable Share screen on Windows and choose a display for touch and drawing. The shared screen may contain private information. Use the touchpad for general control.");
         }
 
-        action("Preview FPS and resolution", a::showPreviewSettings);
+        action("Screen preview, FPS and margins", a::showPreviewSettings);
 
         heading("Game controller");
         Switch overlay = toggle("Virtual gamepad on touchpad", "virtualPad", false);

@@ -11,6 +11,7 @@
     <Compile Include="../Desktop/DesktopInput.cs" />
     <Compile Include="../Desktop/Viewport.cs" />
     <Compile Include="../Desktop/EncoderFrame.cs" />
+    <Compile Include="../Desktop/FfmpegEncoder.cs" />
     <Compile Include="../Desktop/FocusPolicy.cs" />
     <Compile Include="../Desktop/PreviewProtocol.cs" />
     <Compile Include="../Desktop/Wire.cs" />

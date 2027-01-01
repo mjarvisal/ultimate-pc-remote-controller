@@ -64,5 +64,6 @@ Check(DesktopInput.ToDesktop(secondary,1,1)==new Point(-1,1309),"Secondary botto
 Check(DesktopInput.ToDesktop(new Rectangle(1920,0,1280,720),1,0)==new Point(3199,0),"Right display");
 Console.WriteLine($"{checks} desktop conversion and ABI checks passed.");
 EncoderChecks.Run();
+FfmpegChecks.Run();
 HintPreviewChecks.Run();
 XboxChecks.Run();

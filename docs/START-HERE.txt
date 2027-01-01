@@ -1,10 +1,26 @@
-ULTIMATE PC REMOTE     Windows 0.1.0-dev.11 / Android controller dev.16
+ULTIMATE PC REMOTE     Windows 0.1.0-dev.17 / Android controller dev.17
 
 UPDATING FROM A PREVIOUS TEST
-Install Android controller dev.16 over dev.4 through dev.15. If Android
+Install Android controller dev.17 over dev.4 through dev.16. If Android
 shows PC Keyboard · Remote, the controller includes the keyboard.
 Only install PC Keyboard dev.10 separately for the standalone keyboard.
 
+PREVIEW IN DEV.17
+1. Enable Share screen in the Windows desktop app. JPEG is the default.
+   For optional software video, extract a separate Windows FFmpeg build
+   with libx264 and libx265. See https://ffmpeg.org/download.html#build-windows
+   Choose Preview encoder > FFmpeg (CPU) > Choose ffmpeg.exe and select
+   the trusted local bin\ffmpeg.exe. Leave GDI compatibility unchecked.
+2. On Android open Menu > Screen preview, FPS and margins. Try H.264,
+   10 fps, 1280 px and 4 Mbps. Tap Apply. CPU video is capped at 30 fps.
+   Use Show preview on touchpad for a live background with normal mouse
+   control. It starts off. The preview margin ranges from 0% to 25% per
+   side and defaults to 5%. The display always keeps its aspect ratio.
+3. In Drawing and handwriting, pinch to zoom and slide two fingers
+   together to pan. Use the floating pen menu to reset zoom.
+   See docs/DRAWING.md for fallback and troubleshooting.
+
+CONTROLLER
 Tap the pointer button to left-click. The cursor stays still for 500 ms
 from the press. Keep holding to aim. After a full second you can slide
 the button, then lift to save its position without clicking.
@@ -31,7 +47,7 @@ Keep your navigation controls enabled. The last row automatically moves
 above the space Android reports for keyboard and navigation buttons.
 
 For Windows startup and tray controls, exit the previous host and extract
-the full dev.11 ZIP into a permanent folder. Open Desktop\UltimateRemote.exe
+the full dev.17 ZIP into a permanent folder. Open Desktop\UltimateRemote.exe
 under the same Windows account. Start listening. Enable Start with Windows
 and optionally Start minimized to tray. Restore previous configuration
 resumes listening at sign-in. Remove any old startup shortcut or task.
@@ -92,7 +108,7 @@ OTHER ANDROID FEATURES
   Android Touchpad mode turn on Virtual gamepad on touchpad. Press the
   keyboard button while holding a stick. Check that the stick releases.
   Verify the gamepad returns to neutral. See windows/Package/README.md.
-* Use Menu > Preview FPS and resolution for both screen modes. Keep
+* Use Menu > Screen preview, FPS and margins for both screen modes. Keep
   hardware video off during Moonlight. To investigate a capture outline
   turn on GDI compatibility on Windows while Share screen is enabled.
   Verify the Android status changes to GDI. See docs/DRAWING.md.
@@ -135,8 +151,8 @@ to enter an exact percentage from 25 to 300. Tap Apply. Reset returns one
 setting to 100%. Leave Windows Precision Touchpad off for custom pointer
 and scrolling sensitivity.
 
-For drawing, enable Share screen and choose a Windows display. Keep Allow hardware video off when testing alongside
-Sunshine or Apollo. Select Drawing and handwriting in the Android menu.
+For drawing, enable Share screen and choose a Windows display. Use JPEG or
+FFmpeg (CPU) when testing alongside Sunshine or Apollo. Select Drawing and handwriting in the Android menu.
 Tap the floating pen for color, brush, width, fade timing and Keep. Clear
 all local ink only clears the phone. Set the PC brush in the target app.
 

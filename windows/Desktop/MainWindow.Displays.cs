@@ -12,7 +12,17 @@ internal sealed partial class MainWindow
         AccessibleName="Display shared for drawing and absolute touch"
     };
     private readonly CheckBox gdiCompatibility=Option("GDI compatibility");
-    private readonly CheckBox allowEncoder=Option("Allow hardware video");
+    private enum VideoMode { Jpeg, Hardware, Software }
+    private readonly ComboBox videoEncoder=new()
+    {
+        DropDownStyle=ComboBoxStyle.DropDownList, Width=190, AccessibleName="Preview encoder"
+    };
+    private VideoMode Video => (VideoMode)videoEncoder.SelectedIndex;
+    private readonly Button chooseFfmpeg=ActionButton("Choose ffmpeg.exe…");
+    private string? ffmpegPath;
+    private bool confirmExecutable;
+    private string? ActiveFfmpeg => Video==VideoMode.Software && videoEncoder.Enabled && !confirmExecutable
+        ? ffmpegPath : null;
     private readonly Label shareInfo=Line("Input only. No display is captured.");
     private readonly System.Windows.Forms.Timer topologyTimer=new() { Interval=320 };
     private bool populating;
@@ -47,7 +57,25 @@ internal sealed partial class MainWindow
             UpdateSharing();
         };
         preview.CheckedChanged+=(_,_)=>UpdateSharing();
-        allowEncoder.CheckedChanged+=(_,_)=>UpdateSharing();
+        videoEncoder.Items.AddRange(["JPEG (default)", "Hardware video", "FFmpeg (CPU)"]);
+        videoEncoder.SelectedIndex=0;
+        videoEncoder.SelectedIndexChanged+=(_,_)=>UpdateSharing();
+        chooseFfmpeg.Click+=(_,_)=>{
+            using var dialog=new OpenFileDialog {
+                Title="Choose a trusted local FFmpeg executable", Filter="FFmpeg|ffmpeg.exe",
+                CheckFileExists=true, RestoreDirectory=true
+            };
+            if(dialog.ShowDialog(this)!=DialogResult.OK) return;
+            if(!FfmpegEncoder.IsLocalExecutable(dialog.FileName))
+            {
+                MessageBox.Show(this,"Choose ffmpeg.exe on a local fixed drive.","Preview encoder");
+                return;
+            }
+            ffmpegPath=dialog.FileName;
+            confirmExecutable=false;
+            UpdateSharing();
+            SaveConfig();
+        };
         gdiCompatibility.CheckedChanged+=(_,_)=>UpdateSharing();
         RefreshDisplays();
     }
@@ -86,18 +114,36 @@ internal sealed partial class MainWindow
         bool enabled=preview.Checked;
         monitors.Enabled=enabled;
         gdiCompatibility.Enabled=enabled;
-        allowEncoder.Enabled=enabled && !gdiCompatibility.Checked;
+        videoEncoder.Enabled=enabled && !gdiCompatibility.Checked;
+        chooseFfmpeg.Visible=Video==VideoMode.Software;
+        chooseFfmpeg.Enabled=videoEncoder.Enabled;
         Rectangle bounds=enabled && monitors.SelectedItem is Choice choice ? choice.Bounds : Rectangle.Empty;
         if(!enabled) host.AllowPreview=false;
-        host.SetDisplay(bounds, allowEncoder.Enabled && allowEncoder.Checked, running,
-            selectedMonitor, gdiCompatibility.Checked);
+        host.SetDisplay(bounds, videoEncoder.Enabled && Video==VideoMode.Hardware, running,
+            selectedMonitor, gdiCompatibility.Checked, ActiveFfmpeg);
         host.AllowPreview=enabled;
-        shareInfo.Text=!enabled ? "Input only. No display is captured." :
-            bounds.IsEmpty ? "Sharing paused until the chosen display is available. Input stays connected." :
+        RefreshShareInfo();
+    }
+
+    private void RefreshShareInfo()
+    {
+        if(topologyTimer.Enabled) return;
+        shareInfo.Text=!preview.Checked ? "Input only. No display is captured." :
+            monitors.SelectedItem is not Choice target || target.Bounds.IsEmpty ? "Sharing paused until the chosen display is available. Input stays connected." :
             gdiCompatibility.Checked ? "GDI only · JPEG up to 15 fps. Test this if a capture outline appears in Moonlight." :
-            allowEncoder.Checked ? "Hardware video may share an encoder with Sunshine or Apollo. JPEG is the fallback." :
+            Video==VideoMode.Software ? SoftwareInfo() :
+            Video==VideoMode.Hardware ? "Hardware video may share an encoder with Sunshine or Apollo. JPEG is the fallback." :
             "Drawing preview uses JPEG and leaves the hardware video encoder free for Sunshine or Apollo.";
     }
+    private string SoftwareInfo()
+    {
+        if(confirmExecutable) return "Administrator mode requires choosing ffmpeg.exe again for this session. Using JPEG until then.";
+        if(string.IsNullOrEmpty(ActiveFfmpeg)) return "Choose a trusted local ffmpeg.exe with libx264 or libx265. Using JPEG until then.";
+        string status=connected ? host.SoftwareStatus??"" : "";
+        if(status.Length==0) status="Choose H.264 or HEVC on Android for CPU video up to 30 fps.";
+        return $"{status}  {ActiveFfmpeg}";
+    }
+
     private void DisplayChanged(object? sender,EventArgs e) => Post(()=>
     {
         // Immediately retire old coordinates. Enumerate once the display event burst settles.

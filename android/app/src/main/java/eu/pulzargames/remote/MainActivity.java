@@ -92,6 +92,7 @@ public final class MainActivity extends Activity implements Link.Listener {
         pad.longPressDrag = prefs.getBoolean("drag", true);
         pad.nativePadGestures = prefs.getBoolean("precision", false);
         pad.localZoom = prefs.getBoolean("zoom", true);
+        pad.previewOptions(prefs.getBoolean("touchpadPreview", false), PreviewSettings.margin(prefs));
     }
 
     void refreshOverlay() {
@@ -276,8 +277,8 @@ public final class MainActivity extends Activity implements Link.Listener {
         releaseInputs();
         keyboard(false);
         dropPairing();
-        controls.pad.select(RemotePad.Mode.PAD);
         link.disconnect();
+        controls.pad.select(RemotePad.Mode.PAD);
         super.onPause();
     }
 
@@ -299,12 +300,14 @@ public final class MainActivity extends Activity implements Link.Listener {
         options.status(message);
         dropPairing();
         if (connected) {
+            if (foreground) controls.pad.syncTouchpadPreview();
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         } else {
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             releaseInputs();
             keyboard(false);
             if (controls.pad.mode != RemotePad.Mode.PAD) controls.pad.select(RemotePad.Mode.PAD);
+            else controls.pad.syncTouchpadPreview();
         }
         refreshOverlay();
         if (foreground && !options.showing() && pairDialog == null) toast(message);

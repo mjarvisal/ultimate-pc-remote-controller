@@ -34,6 +34,14 @@ dotnet publish windows/Desktop/UltimateRemote.csproj -c Release -r win-x64 --sel
 dotnet publish windows/Service/UltimateRemoteRelay.csproj -c Release -r win-x64 --self-contained true -o out/Service
 ```
 
+## Dev.17 verification
+
+Set `ULTIMATE_REMOTE_FFMPEG` to an absolute path to a local FFmpeg build with libx264 and libx265 before running `dotnet run --project windows/Desktop.Tests -c Release` to include synthetic NV12 encode/decode round trips at two dimensions. Without this variable the suite still tests framing, malformed and oversized packets, encoder selection, GDI, JPEG, Bluetooth and rate limits. Linux FFmpeg 7.1.6 passed both codec checks. The Windows build was cross-compiled.
+
+The controller UI tests exercise opt-in and reset, zero and default margins, stale images, relative drag across preview loss, zoomed pan including movement into the margins, updated crop requests, subsequent drawing coordinates and native gesture pass-through. The direct and relay transport tests use a simulated capture worker.
+
+On a Windows PC and phone, follow [the encoder setup](DRAWING.md#software-video-on-windows). Check both codecs, switch away and back, stop the preview child during a drag and verify JPEG fallback with continuous input. Check that the child exits on disconnect. Compare game performance with Sunshine or Apollo active. On each Fold display, rotate the phone and try 0% and 5% margins, zoom, drag with both fingers together and draw a dot at a recognizable detail. Device and concurrent game-stream testing remain outstanding.
+
 ## Dev.16 verification
 
 The air mouse tests advance the Android clock to 499, 500, 999 and 1000 ms. They check the outgoing packets during thumb drift and a sharp tilt, pending and new relative motion after a quick release, stale sensor samples, fresh aim, cancellation, rapid repeat presses and saved placement. A button can move only on a deliberate slide after one second.

@@ -1,5 +1,4 @@
 using System.Drawing;
-using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
 using static UltimateRemote.EncoderNative;
@@ -222,7 +221,7 @@ internal sealed class HardwareEncoder : IDisposable
         try
         {
             var dst = Lock(buffer, true);
-            try { WriteNv12(frame, dst); }
+            try { EncoderBitmap.WriteNv12(frame, dst); }
             finally { Unlock(buffer); }
             SetLength(buffer, bytes);
             Check(MFCreateSample(out sample));
@@ -231,19 +230,6 @@ internal sealed class HardwareEncoder : IDisposable
             ProcessInput(transform, inputId, sample);
         }
         finally { Release(ref sample); Release(ref buffer); }
-    }
-
-    private unsafe void WriteNv12(Bitmap frame, Span<byte> dst)
-    {
-        var bitmap = frame.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
-        try
-        {
-            var start = (byte*)bitmap.Scan0;
-            if (bitmap.Stride < 0) start += checked(bitmap.Stride * (height - 1));
-            var source = new ReadOnlySpan<byte>(start, checked(Math.Abs(bitmap.Stride) * height));
-            EncoderFrame.ToNv12(source, bitmap.Stride, width, height, dst);
-        }
-        finally { frame.UnlockBits(bitmap); }
     }
 
     private void Receive()

@@ -6,7 +6,8 @@ namespace UltimateRemote;
 
 internal sealed record Startup(bool Hidden=false,bool Restore=true,bool Recover=true,bool Admin=false,
     bool Listen=false,string Address="",int Port=47381,int RelayPort=47382,bool Relay=false,
-    bool Bluetooth=false,bool Hints=false,int Gamepad=0,bool Preview=false,string Monitor="",bool Gdi=false,bool Encoder=false)
+    bool Bluetooth=false,bool Hints=false,int Gamepad=0,bool Preview=false,string Monitor="",bool Gdi=false,bool Encoder=false,
+    bool Software=false,string? FfmpegPath=null)
 {
     internal const string Key=@"HKEY_CURRENT_USER\Software\PulzarGames\UltimateRemote";
     internal static Startup Load(){
@@ -33,7 +34,8 @@ internal sealed partial class MainWindow
             wantListening, pendingAddress??(relay.Checked?directAddress:address.Text)??"",
             (int)(relay.Checked?directPort:port.Value),(int)(relay.Checked?port.Value:relayPort),
             relay.Checked,bluetooth.Checked,autoKeys.Checked,gamepad.SelectedIndex,
-            preview.Checked,selectedMonitor,gdiCompatibility.Checked,allowEncoder.Checked);
+            preview.Checked,selectedMonitor,gdiCompatibility.Checked,Video==VideoMode.Hardware,
+            Video==VideoMode.Software,ffmpegPath);
         try{Registry.SetValue(Startup.Key,"Preferences",JsonSerializer.Serialize(cfg));}
         catch(Exception ex){detail.Text="Settings could not be saved. "+ex.Message;}
     }
@@ -91,6 +93,8 @@ internal sealed partial class MainWindow
             SaveConfig();
         };
         recover.CheckedChanged+=(_,_)=>{SaveConfig();Watch();};
+        // Never start an elevated child from an executable path in user-writable preferences.
+        confirmExecutable=elevated;
         if(c.Restore){
             wantListening=c.Listen;
             if(address.Items.Contains(c.Address))address.SelectedItem=c.Address;
@@ -100,11 +104,15 @@ internal sealed partial class MainWindow
             bluetooth.Checked=c.Bluetooth; autoKeys.Checked=c.Hints;
             gamepad.SelectedIndex=Math.Clamp(c.Gamepad,0,2);
             selectedMonitor=c.Monitor; RefreshDisplays();
-            gdiCompatibility.Checked=c.Gdi;allowEncoder.Checked=c.Encoder;preview.Checked=c.Preview;
+            ffmpegPath=c.FfmpegPath;
+            gdiCompatibility.Checked=c.Gdi;
+            videoEncoder.SelectedIndex=(int)(c.Software ? VideoMode.Software : c.Encoder ? VideoMode.Hardware : VideoMode.Jpeg);
+            preview.Checked=c.Preview;
             if(c.Listen && !c.Relay && !address.Items.Contains(c.Address))pendingAddress=c.Address;
         }
-        foreach(var box in new[]{hidden,restore,bluetooth,autoKeys,preview,gdiCompatibility,allowEncoder,relay})
+        foreach(var box in new[]{hidden,restore,bluetooth,autoKeys,preview,gdiCompatibility,relay})
             box.CheckedChanged+=(_,_)=>SaveConfig();
+        videoEncoder.SelectedIndexChanged+=(_,_)=>SaveConfig();
         gamepad.SelectedIndexChanged+=(_,_)=>SaveConfig();
         monitors.SelectedIndexChanged+=(_,_)=>{if(!populating)SaveConfig();};
         port.ValueChanged+=(_,_)=>SaveConfig();

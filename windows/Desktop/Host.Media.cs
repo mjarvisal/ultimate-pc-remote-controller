@@ -13,10 +13,12 @@ internal sealed partial class Host
     private Rectangle display;
     private string monitorKey="";
     private bool hardwareAllowed, gdiOnly;
+    private string? ffmpegPath;
+    public string? SoftwareStatus => capture.SoftwareStatus;
     private long stableAfter;
 
     // Change the touch coordinate space atomically without tearing down the session.
-    public void SetDisplay(Rectangle bounds, bool allowHardware, bool settle = true, string key = "", bool compatibility = false)
+    public void SetDisplay(Rectangle bounds, bool allowHardware, bool settle = true, string key = "", bool compatibility = false, string? ffmpeg = null)
     {
         lock (gate)
         {
@@ -25,6 +27,7 @@ internal sealed partial class Host
             monitorKey=key;
             gdiOnly = compatibility;
             hardwareAllowed = allowHardware && !compatibility;
+            ffmpegPath = compatibility ? null : ffmpeg;
             stableAfter = settle ? Now + 180 : 0;
             input.SetDisplay(bounds);
             capture.Reset();
@@ -74,7 +77,7 @@ internal sealed partial class Host
                     token.ThrowIfCancellationRequested();
                     Require(clients.Contains(owner) && owner.Video==path && !owner.Clock.Expired(Now));
                     version=revision;
-                    var job=PreviewJob.Parse(path.StreamId,revision,display,f.Body,true,false,hardwareAllowed);
+                    var job=PreviewJob.Parse(path.StreamId,revision,display,f.Body,true,false,hardwareAllowed,ffmpegPath);
                     work = owner == desktop ? Request(job)
                         : Task.FromResult(PreviewResult.Unavailable);
                 }

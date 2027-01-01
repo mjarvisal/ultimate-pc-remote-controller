@@ -85,7 +85,6 @@ final class Controls extends ViewGroup {
         int diameter = Math.max(1,Math.min(2*size,Math.min(room,high)));
         int spec = makeMeasureSpec(diameter,EXACTLY);
         air.measure(spec,spec);
-        pad.airHeight = diameter;
     }
 
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
@@ -94,12 +93,19 @@ final class Controls extends ViewGroup {
         pad.layout(x, y, x + w, y + h);
         int size = menu.getMeasuredWidth(), kw = keyboard.getMeasuredWidth();
         int insetX = Math.round(w * .03f + 8*d), insetY = Math.round(h * .03f + 6*d);
+        // Use natural letterboxing for the controls before floating over
+        // a full-bleed absolute preview. Never shrink or stretch the picture.
+        int gap = Math.round(d*3), side = pad.horizontalGutter(), band = pad.verticalGutter();
+        int diameter = air.getMeasuredWidth();
+        if (side >= diameter + 2*gap) insetX = Math.min(insetX, side - diameter - gap);
+        if (band >= diameter + 2*gap) insetY = Math.min(insetY, band - diameter - gap);
         int right = x+w-insetX, bottom = y+h-insetY;
         menu.layout(right-size, y+insetY, right, y+insetY+size);
         pen.layout(x+insetX, y+insetY, x+insetX+size, y+insetY+size);
         int kx = x + (w - kw) / 2;
+        if (band < insetY + size && side >= kw + 2*gap)
+            kx = leftHanded ? x+w-side+(side-kw)/2 : x+(side-kw)/2;
         keyboard.layout(kx, bottom-size, kx+kw, bottom);
-        int diameter = air.getMeasuredWidth();
         int ax = leftHanded ? x+insetX : right-diameter, ay = bottom-diameter;
         if (virtualPad.getVisibility() == VISIBLE) {
             ax = x + (w-diameter)/2;

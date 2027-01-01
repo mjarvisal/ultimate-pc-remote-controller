@@ -33,7 +33,10 @@ final class Viewport {
 
     void zoomPan(float oldU, float oldV, float newU, float newV, float factor) {
         if (width <= 0 || height <= 0 || factor <= 0 || !Float.isFinite(factor)) return;
-        float focusX = desktopX(oldU), focusY = desktopY(oldV);
+        // A two-finger drag can cross into the letterbox. Only clamp the final
+        // crop, otherwise the accumulated overshoot is applied on every move.
+        float focusX = x + extent * (oldU - left) / width;
+        float focusY = y + extent * (oldV - top) / height;
         extent = Math.max(1f / 16, Math.min(1, extent / factor));
         x = clamp(focusX - (newU - left) * extent / width, 1 - extent);
         y = clamp(focusY - (newV - top) * extent / height, 1 - extent);

@@ -79,7 +79,17 @@ internal static class HintPreviewChecks
             "Bluetooth limits preserved");
         Require(Job(hardware: false).ForCapture("monitor", false) is { GdiOnly: false, Fps: 15, Codec: 0 },
             "Hardware permission stays independent");
+        PreviewJob Cpu(bool radio = false, string? path = "ffmpeg.exe") =>
+            PreviewJob.Parse(owner, 5, bounds, request, true, radio, false, path);
+        Require(Cpu() is { Codec: 2, Fps: 30, Kbps: 8000, FfmpegPath: "ffmpeg.exe" }, "CPU HEVC rate cap");
+        Require(Cpu(path: "") is { Codec: 0, Fps: 15, FfmpegPath: null }, "No executable uses JPEG");
+        Require(Cpu(true) is { Codec: 0, Fps: 3, FfmpegPath: null }, "No FFmpeg over Bluetooth");
+        Require(Cpu().ForCapture("monitor", true) is { Codec: 0, Fps: 15, FfmpegPath: null }, "GDI uses JPEG");
+        request[24] = 0;
+        Require(Cpu() is { Codec: 0, Fps: 15, FfmpegPath: null }, "Phone can request JPEG");
+        request[24] = 1;
         request[25] = 5;
+        Require(Cpu() is { Codec: 1, Fps: 5, FfmpegPath: "ffmpeg.exe" }, "CPU H.264 low rate");
         Require(Job().ForCapture("monitor", true).Fps == 5, "Limit never raises requested rate");
 
         Console.WriteLine($"{count} focus hint and preview checks passed.");

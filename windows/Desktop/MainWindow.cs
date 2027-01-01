@@ -84,7 +84,7 @@ internal sealed partial class MainWindow : Form
         gamepadInfo.MaximumSize = new Size(385, 0);
         body.Controls.Add(Row(Line("Gamepad output"), gamepad, gamepadInfo));
         body.Controls.Add(Row(preview, monitors));
-        body.Controls.Add(Row(gdiCompatibility, allowEncoder));
+        body.Controls.Add(Row(gdiCompatibility, Line("Preview encoder"), videoEncoder, chooseFfmpeg));
         body.Controls.Add(shareInfo);
         InitDisplays();
         body.Controls.Add(Heading("Pair this PC"));
@@ -295,6 +295,7 @@ internal sealed partial class MainWindow : Form
             clients = host.Clients;
         }
         RefreshClientState(clients);
+        RefreshShareInfo();
         bool pairing = seconds > 0 || qrAckUntil != 0;
         tick.Enabled = pairing || connected;
         UpdateGamepadInfo();

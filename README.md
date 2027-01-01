@@ -1,12 +1,19 @@
 # Ultimate PC Remote
 
-**Windows 0.1.0-dev.11 · Android controller 0.1.0-dev.16 · Standalone keyboard dev.10 · Engineering preview · 1 January 2027**
+**Windows 0.1.0-dev.17 · Android controller 0.1.0-dev.17 · Standalone keyboard dev.10 · Engineering preview · 1 January 2027**
 
 Use an Android phone as a touchpad, air mouse, keyboard and zoomable touch surface for a signed-in Windows desktop. Start with one private network connection and a blank document on the PC. This development build has passed portable tests. Android UI, Windows APIs and physical radios still require device testing.
 
+## Screen preview in dev.17
+
+1. Exit the old Windows host from the tray, extract the new ZIP and open **Desktop/UltimateRemote.exe**. Install **UltimateRemote-0.1.0-dev.17.apk** over the previous controller. Existing pairings and the standalone keyboard stay in place.
+2. Enable **Share screen** on Windows. JPEG remains the default. For CPU H.264 or HEVC, select **Preview encoder → FFmpeg (CPU) → Choose ffmpeg.exe**. Use a [separate Windows FFmpeg build](https://ffmpeg.org/download.html#build-windows) with libx264 or libx265. See the [encoder setup and fallback behavior](docs/DRAWING.md#software-video-on-windows).
+3. On Android open **Menu → Screen preview, FPS and margins**. **Show preview on touchpad** starts off. Enable it for a live background with relative mouse input. The margin defaults to 5% per side. Set it to 0% to remove extra padding while keeping the display aspect ratio.
+4. In **Drawing and handwriting**, pinch to zoom, then slide two fingers together to pan. Small changes in finger spacing keep the zoom steady. The floating pen menu includes **Reset zoom**.
+
 ## Air mouse timing in dev.16
 
-Install **UltimateRemote-0.1.0-dev.16.apk** over the previous controller. Keep your Windows host, keyboard and pairings.
+The controller includes the following air mouse behavior from dev.16.
 
 Tap the pointer button to left-click. Relative mouse movement pauses for the first 500 ms after pressing, even if you release sooner. Keep holding to aim from a fresh reference at 500 ms. After a full second, slide the button to reposition it. Only movement after that first second counts. Gamepad **HOLD** and **ZERO** remain immediate.
 
@@ -59,7 +66,7 @@ Only pair trusted phones. Any paired phone can become the desktop owner when hig
 
 See [gamepad setup and tests](windows/Package/README.md) for controller mapping, driver details and limitations.
 
-## Android controller dev.16
+## Android controller dev.17
 
 **To drive**, select Touchpad and enable **Virtual gamepad on touchpad**. Open **Gyro profiles → Steering wheel → Apply**. Hold the phone in landscape and tap **ZERO**. Rotate it like a steering wheel. Touch and tilt add together. Choose **Steering wheel + pedals** to also control the triggers with pitch. All players can use motion on their own Xbox controller. Gyro mouse follows desktop priority.
 
@@ -67,14 +74,14 @@ See [motion profiles and editor](docs/GYRO.md) for all eight presets, exact sens
 
 ![Android gamepad with steering and throttle](docs/screens/steering.png)
 
-Update the Android controller over dev.4 through dev.15 using the matching test certificate. Start listening in the Windows desktop app and choose **Connect** on Android.
+Update the Android controller over dev.4 through dev.16 using the matching test certificate. Start listening in the Windows desktop app and choose **Connect** on Android.
 
 | To try | Settings and behavior |
 | --- | --- |
 | Type into a Windows search box | Check **Keyboard hints** on Windows. Android **Follow Windows text focus** and **Send text while composing** default on. The host checks for focused editors including nested search controls. Tap the keyboard manually if the app exposes no usable signal. |
 | Air mouse | Tap the pointer button to left-click. Hold one second before sliding it to reposition. Aim the top edge of the display at your cursor, hold the button and pivot the phone. Release to re-centre your hand. A new hold starts from the current cursor. Turn **Aim with the phone’s top edge** off to use tilt controls with the horizontal direction reversed from dev.5. |
 | Virtual controller | Choose **Xbox 360 (ViGEmBus)** before starting the Windows listener. On Android select **Touchpad** and enable **Virtual gamepad on touchpad**. Uncovered space works as a touchpad. Pressing a gamepad control cancels touchpad gestures and ordinary air-mouse aiming. Gamepad motion stays active. Opening the keyboard releases all virtual controls until it closes. [Gamepad mappings](windows/Package/README.md) |
-| Preview tuning | In either screen mode open **Menu → Preview FPS and resolution**. The first two sliders set the frame rate and maximum long edge. To investigate a border during Moonlight streaming, toggle **GDI compatibility** on Windows with **Share screen** enabled. |
+| Preview tuning | In any mode open **Menu → Screen preview, FPS and margins**. Set the margin, frame rate and maximum long edge. To investigate a border during Moonlight streaming, toggle **GDI compatibility** on Windows with **Share screen** enabled. |
 
 ## Choose your second keyboard layout
 
@@ -98,7 +105,7 @@ For later connections use **Start listening** and **Connect**. Adding another ph
 
 ## Draw while streaming with Sunshine or Apollo
 
-Enable **Share screen** in the Windows desktop app. Follow the primary display or select a specific physical or virtual monitor. Keep **Allow hardware video** off for the first test with Moonlight. The controller starts with a 10 fps preview limit, a 1280-pixel maximum edge and a 4 Mbps target. A display change cancels active screen contacts and refreshes the preview while preserving the input connection.
+Enable **Share screen** in the Windows desktop app. Follow the primary display or select a specific physical or virtual monitor. Start with **JPEG (default)** or **FFmpeg (CPU)** to keep the hardware encoder available for Moonlight. The controller starts with a 10 fps preview limit, a 1280-pixel maximum edge and a 4 Mbps target. A display change cancels active screen contacts and refreshes the preview while preserving the input connection.
 
 Choose **Drawing and handwriting** on Android and tap the floating pen in the upper left. Set the local stroke, color and width. Select **Keep**, **Fade** or **Off**. **Clear all local ink** affects the phone only. Set the Windows brush separately in the drawing application. Under **Preview settings** check the actual format and adjust preview limits.
 
@@ -127,7 +134,7 @@ The PC generates a single-use code for its listening address on your LAN or VPN.
 
 - A paired phone can control the unlocked desktop with the signed-in user's privileges. Trust only devices you control. The portable Windows binaries have no publisher signature. The APKs use a temporary development certificate. Rebuilding with a different certificate requires uninstalling the old test app and pairing again. Revoke its old Windows entry.
 - Input and approval run in the interactive desktop. Elevated programs require the administrator option. UAC prompts, the lock screen, protected video and some games remain outside its reliable reach. The optional service only forwards encrypted TCP traffic. Do not install it for a basic test.
-- The preview uses Windows Graphics Capture with a GDI fallback, region cropping and up to 2048 pixels per edge over TCP. Bluetooth uses compact JPEG up to 512 pixels per edge. Optional hardware H.264 and HEVC need compatible drivers, media components and an Android hardware decoder. JPEG remains available. High frame rates, HDR fidelity and coexistence on actual hardware are unverified. Absolute drawing uses Windows touch injection.
+- The preview uses Windows Graphics Capture with a GDI fallback, region cropping and up to 2048 pixels per edge over TCP. Bluetooth uses compact JPEG up to 512 pixels per edge. Video needs a compatible Android hardware decoder. Windows can use FFmpeg on the CPU or Media Foundation with compatible drivers and media components. JPEG remains available. High frame rates, HDR fidelity and coexistence on actual hardware are unverified. Absolute drawing uses Windows touch injection.
 - Gamepad forwarding uses either the touch overlay or one controller attached to Android. The Xbox 360 option requires an installed ViGEmBus driver. The separate Windows injection option may use a keyboard fallback for the desktop owner. Live Windows and Steam detection still require on-device verification.
 - Native Precision Touchpad support depends on the Windows build. The default pad uses Android gestures. Keyboard hints require Windows opt-in and depend on focus metadata supplied by the app. A saved Android opt-out takes precedence.
 - The Windows and Android keys stay in the OS key stores. The application stores device labels, public-key fingerprints and settings locally. A paired desktop may show private information on the phone. A selected keyboard can see what you type. Prefer a trusted IME.

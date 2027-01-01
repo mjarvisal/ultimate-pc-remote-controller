@@ -11,7 +11,8 @@ import java.util.Arrays;
 /** The pad owns gesture recognition. Buttons are separate views so a second finger can click while aiming. */
 final class RemotePad extends View {
     enum Mode { PAD, TOUCH, DRAW }
-    int airHeight;
+    private boolean touchpadPreview;
+    private int marginPercent = PreviewSettings.DEFAULT_MARGIN;
     Mode mode = Mode.PAD;
     boolean liveTyping = true;
     boolean naturalScroll = true, nativePadGestures, longPressDrag = true, localZoom = true;
@@ -86,7 +87,35 @@ final class RemotePad extends View {
         float px = w * .03f, py = h * .03f;
         border.set(px, py, w - px, h - py);
         fit();
-        if (mode != Mode.PAD) post(requestPreview);
+        if (usesPreview()) post(requestPreview);
+    }
+
+    private boolean usesPreview() { return mode != Mode.PAD || touchpadPreview; }
+
+    void previewOptions(boolean showOnPad, int margin) {
+        boolean toggle = touchpadPreview != showOnPad;
+        touchpadPreview = showOnPad;
+        if (marginPercent != margin) {
+            marginPercent = margin;
+            fit();
+            requestLayout();
+            invalidate();
+        }
+        if (mode == Mode.PAD && toggle) syncTouchpadPreview();
+    }
+
+    // Preview loss or display changes must not lift a held mouse button or
+    // disrupt a precision touchpad gesture. Only the image depends on the PC display.
+    void syncTouchpadPreview() {
+        if (mode != Mode.PAD) return;
+        removeCallbacks(requestPreview);
+        removeCallbacks(expireFrame);
+        desktop = overview = null;
+        aspect = 0;
+        view.reset();
+        if (touchpadPreview && link.connected()) request();
+        else link.stopPreview();
+        invalidate();
     }
 
     void select(Mode next) {
@@ -114,7 +143,10 @@ final class RemotePad extends View {
     // A monitor change invalidates only the screen-dependent state. Do not
     // release keys, reset the controller or interrupt ordinary touchpad input.
     void displayChanged() {
-        if (mode == Mode.PAD) return;
+        if (mode == Mode.PAD) {
+            if (touchpadPreview) syncTouchpadPreview();
+            return;
+        }
         // Keep completed local marks in normalized coordinates. A revision
         // can also mean the same display temporarily changed resolution.
         modeReset(mode);
@@ -130,27 +162,22 @@ final class RemotePad extends View {
         desktop = overview = null;
         mode = next;
         if (link.connected()) {
-            if (next != Mode.PAD) requestPreview.run();
+            if (usesPreview()) requestPreview.run();
             else link.stopPreview();
         }
         invalidate();
     }
 
     private void fit() {
-        // Reserve the control rows, never put unreachable pixels under a button.
-        float inset = Math.min(border.height() * .32f, 65 * d);
-        float bottom = Math.min(border.height() * .52f, Math.max(inset, airHeight + 9*d));
-        float ratio = aspect > 0 ? aspect : 1;
-        float side = 5*d;
-        // A wide phone can use spare horizontal margins for the larger
-        // thumb button. Keep the larger of the two unobstructed viewports.
-        float safeSide = airHeight + 12*d;
-        if (border.width() - 2*safeSide > (border.height()-inset-bottom)*ratio) {
-            side = safeSide;
-            bottom = inset;
-        }
-        view.fit(border.left + side, border.top + inset, border.right - side, border.bottom - bottom, ratio);
+        // Insets have already removed cutouts, system bars and the keyboard.
+        // Leave the relative pad and its touch coordinate system unchanged.
+        float w = getWidth(), h = getHeight();
+        float px = w * marginPercent / 100f, py = h * marginPercent / 100f;
+        view.fit(px, py, w - px, h - py, aspect > 0 ? aspect : 1);
     }
+
+    int horizontalGutter() { return mode != Mode.PAD && aspect > 0 ? (int)view.left : 0; }
+    int verticalGutter() { return mode != Mode.PAD && aspect > 0 ? (int)view.top : 0; }
 
     void reservePreview(AirButtonLayout layout) {
         if (mode == Mode.PAD || aspect <= 0) return;
@@ -161,7 +188,7 @@ final class RemotePad extends View {
 
     private final Runnable requestPreview = this::request;
     private void request() {
-        if (mode == Mode.PAD || !link.connected()) return;
+        if (!usesPreview() || !link.connected()) return;
         // First fetch the full image to learn its aspect. The server crops at source thereafter.
         // ScreenPacket applies the selected adaptive long-edge cap to the
         // source crop, independent of the phone's portrait/landscape aspect.
@@ -169,7 +196,7 @@ final class RemotePad extends View {
     }
 
     void showFrame(Bitmap bitmap, float x, float y, float w, float h) {
-        if (mode == Mode.PAD || !link.connected() || w <= 0 || h <= 0) return;
+        if (!usesPreview() || !link.connected() || w <= 0 || h <= 0) return;
         if (x == 0 && y == 0 && w >= .99999f && h >= .99999f) {
             overview = bitmap;
             float next = (float) bitmap.getWidth() / bitmap.getHeight();
@@ -178,7 +205,7 @@ final class RemotePad extends View {
                 fit();
                 requestLayout();
             }
-        } else if (overview == null) return;
+        } else if (mode != Mode.DRAW || overview == null) return;
         desktop = bitmap;
         frame.set(x, y, x + w, y + h);
         lastFrameAt = SystemClock.uptimeMillis();
@@ -190,7 +217,7 @@ final class RemotePad extends View {
     private void expire() {
         // Screen sharing can be revoked while the encrypted control link remains healthy.
         // A held touchscreen contact must never survive the loss of visual feedback.
-        cancelContacts();
+        if (mode != Mode.PAD) cancelContacts();
         desktop = null;
         removeCallbacks(redrawInk);
         invalidate();
@@ -204,7 +231,8 @@ final class RemotePad extends View {
     @Override protected void onDraw(Canvas canvas) {
         p.setColor(Color.WHITE);
         p.setStyle(Paint.Style.FILL);
-        if (mode != Mode.PAD && desktop != null) {
+        if (usesPreview() && desktop != null) {
+            canvas.drawColor(Color.BLACK);
             canvas.save();
             canvas.clipRect(view.left, view.top, view.left + view.width, view.top + view.height);
             if (overview != desktop) layer(canvas, overview, 0, 0, 1, 1);
@@ -215,7 +243,7 @@ final class RemotePad extends View {
                 if (wake == 0) postInvalidateOnAnimation();
                 else if (wake != Long.MAX_VALUE) postDelayed(redrawInk, wake);
             }
-            if (mode == Mode.TOUCH || ink.lifetime == InkLayer.Lifetime.OFF) {
+            if (mode == Mode.TOUCH || (mode == Mode.DRAW && ink.lifetime == InkLayer.Lifetime.OFF)) {
                 p.setColor(0x8093E7D6);
                 for (int i = 0; i < ids.length; ++i) if (ids[i] >= 0)
                     canvas.drawCircle(view.phoneX(xs[i]), view.phoneY(ys[i]), 6*d, p);
@@ -226,6 +254,8 @@ final class RemotePad extends View {
                 canvas.drawCircle(x0, y0, d * ink.widthDp / 2f, p);
             }
             canvas.restore();
+            // The touchpad outline would cross the picture at small margins.
+            if (mode != Mode.PAD || marginPercent <= 3) return;
         } else if (mode != Mode.PAD) {
             p.setTextAlign(Paint.Align.CENTER);
             p.setTextSize(14 * d);
@@ -336,6 +366,25 @@ final class RemotePad extends View {
         return Math.max(1f, (float)Math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1)));
     }
 
+    private boolean scaling;
+
+    private float pinchFactor(float x, float y, float next) {
+        float spread = Math.abs(next - span);
+        if (Math.hypot(x - xLast, y - yLast) > spread) {
+            // Fingers travelling together pan at a fixed scale. Rebase the
+            // span so small spacing errors cannot accumulate over a long drag.
+            span = next;
+            scaling = false;
+            return 1f;
+        }
+        // Accumulate slow intentional pinches, then track them continuously.
+        if (!scaling && spread <= slop) return 1f;
+        scaling = true;
+        float factor = next / span;
+        span = next;
+        return factor;
+    }
+
     private void absolute(MotionEvent e) {
         int action = e.getActionMasked();
         if (mode == Mode.DRAW && writingStylus < 0 &&
@@ -378,14 +427,15 @@ final class RemotePad extends View {
             releaseTouches();
             pending = false;
             pinch = true;
+            scaling = false;
             xLast = center(e, true);
             yLast = center(e, false);
             span = span(e);
         } else if (pinch) {
             if (action == MotionEvent.ACTION_MOVE && e.getPointerCount() == 2) {
-                float x = center(e, true), y = center(e, false), next = span(e);
-                view.zoomPan(xLast, yLast, x, y, next / span);
-                xLast = x; yLast = y; span = next;
+                float x = center(e, true), y = center(e, false);
+                view.zoomPan(xLast, yLast, x, y, pinchFactor(x, y, span(e)));
+                xLast = x; yLast = y;
                 if (!getHandler().hasCallbacks(requestPreview)) postDelayed(requestPreview, 100);
                 invalidate();
             } else if (action == MotionEvent.ACTION_POINTER_UP) {

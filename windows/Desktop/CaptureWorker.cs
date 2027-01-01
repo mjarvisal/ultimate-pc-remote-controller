@@ -57,8 +57,11 @@ internal sealed class CaptureWorker : IDisposable
 
     private DisplayGrabber? grabber;
     private HardwareEncoder? encoder;
+    private FfmpegEncoder? software;
+    private byte[] nv12 = [];
+    internal volatile string? SoftwareStatus;
     private Guid owner;
-    private (int Kind,Size Size,int Fps,int Rate) config;
+    private (int Kind,Size Size,int Fps,int Rate,string? FfmpegPath) config;
     private int serial, failedCodec, misses;
     private long next, inputIndex, idle;
     private readonly Dictionary<long,PreviewJob> metadata=[];
@@ -68,12 +71,14 @@ internal sealed class CaptureWorker : IDisposable
     private void EndCodec()
     {
         try { encoder?.Dispose(); } catch { }
-        encoder=null; inputIndex=0; misses=0; metadata.Clear();
+        try { software?.Dispose(); } catch { }
+        software=null; encoder=null; inputIndex=0; misses=0; metadata.Clear();
     }
     private void EndCapture()
     {
         EndCodec();
         try { grabber?.Dispose(); } catch { }
+        nv12=[]; SoftwareStatus=null;
         grabber=null; owner=default; next=0; failedCodec=0;
     }
     private void Loop()
@@ -131,15 +136,35 @@ internal sealed class CaptureWorker : IDisposable
         using var bitmap=grabber.Grab(job.Display,source,size);
         if(bitmap==null) return PreviewResult.Wait;
         bool wgc=grabber.Backend.StartsWith("Windows",StringComparison.Ordinal);
-        if(encoder!=null && config!=(kind,size,fps,job.Kbps)) EndCodec();
+        var requested=(kind,size,fps,job.Kbps,job.FfmpegPath);
+        if((encoder!=null || software!=null) && config!=requested) EndCodec();
+        if(job.FfmpegPath==null) SoftwareStatus=null;
         if(kind>0)
         {
             try
             {
+                if(job.FfmpegPath is { } path)
+                {
+                    if(software==null)
+                    {
+                        software=new FfmpegEncoder(path,kind==2,size.Width,size.Height,fps,job.Kbps);
+                        config=requested;
+                        serial++;
+                    }
+                    int bytes=size.Width*size.Height*3/2;
+                    if(nv12.Length<bytes) nv12=new byte[bytes];
+                    var input=nv12.AsSpan(0,bytes);
+                    EncoderBitmap.WriteNv12(bitmap,input);
+                    // No frame reordering or lookahead. Output belongs to this exact crop.
+                    var packet=software.Encode(input,out bool key);
+                    var result=Pack(job,kind,fps,key,packet);
+                    SoftwareStatus=kind==2 ? "Streaming HEVC on the CPU." : "Streaming H.264 on the CPU.";
+                    return result;
+                }
                 if(encoder==null)
                 {
                     encoder=new HardwareEncoder(kind==2,size.Width,size.Height,fps,job.Kbps*1000);
-                    config=(kind,size,fps,job.Kbps);
+                    config=requested;
                     serial++;
                 }
                 metadata[inputIndex++]=job;
@@ -159,6 +184,8 @@ internal sealed class CaptureWorker : IDisposable
             {
                 // A missing feature pack, scarce encoder, output stall or large IDR
                 // disables this codec for the rest of the stream. Never retry per frame.
+                if(job.FfmpegPath!=null)
+                    SoftwareStatus="FFmpeg could not encode this stream. Using JPEG. Check the build and reopen preview to retry.";
                 failedCodec=kind;
                 EndCodec();
                 fps=Math.Min(15,fps);
@@ -189,7 +216,7 @@ internal sealed class CaptureWorker : IDisposable
     private static byte[]? Jpeg(Bitmap frame,bool radio,int kbps)
     {
         using var stream=new MemoryStream();
-        int cap=radio?24576:Math.Clamp(kbps*1000/8/2,32768,1048544);
+        int cap=radio?24576:Math.Clamp(kbps*1000/8/2,32768,PreviewJob.MaxImageBytes);
         foreach (long quality in radio?new long[]{55,32,14,6}:new long[]{81,55,32,14,6})
         {
             using var options=new EncoderParameters(1);

@@ -353,6 +353,7 @@ internal sealed class DesktopInput {
 internal sealed class CaptureWorker:IDisposable {
     internal static volatile TaskCompletionSource<bool>? Block;
     internal static volatile bool Waiting;
+    public string? SoftwareStatus => null;
     public void Reset() {}
     public void Dispose() {}
     public async Task<PreviewResult> Request(PreviewJob job) {
