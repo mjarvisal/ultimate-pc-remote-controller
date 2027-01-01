@@ -16,6 +16,7 @@ import Combine
     @Published private(set) var apps: [TVItem] = []
     @Published private(set) var inputs: [TVItem] = []
     @Published private(set) var pointerReady = false
+    @Published private(set) var textReady = false
     @Published private(set) var pinRequested = false
     private var control: TVSocket?
     private var pointer: TVSocket?
@@ -25,6 +26,9 @@ import Combine
     private var session = UUID()
     private var scanID = UUID()
     private var standby = false
+    private var wakeUntil: TimeInterval = 0
+    private var currentApp = ""
+    private var currentChannel = ""
     private var sequence = 0
     private var nativeApps = Set<String>()
     private var firstText = true
@@ -94,14 +98,15 @@ import Combine
         busy = true
         let id = session
         Task { [weak self] in
-            let sent = await Task.detached(priority:.userInitiated) { TVDiscovery.wake(packet) }.value
+            let sent = await Task.detached(priority:.userInitiated) { TVDiscovery.wake(packet,host:device.host) }.value
             guard let self, self.session == id else { return }
-            guard sent else {
+            guard sent != .failed else {
                 self.busy = false
-                self.status = "Broadcast unavailable. Turn on the TV manually and reconnect."
+                self.status = "Wake unavailable. Turn on the TV manually and reconnect."
                 return
             }
-            self.status = "Wake sent. Waiting for the TV…"
+            self.wakeUntil = ProcessInfo.processInfo.systemUptime + 40
+            self.status = sent == .broadcast ? "Wake sent. Waiting for the TV…" : "Trying direct wake without broadcast…"
             self.scheduleRetry(device,delay:5)
         }
     }
@@ -112,6 +117,7 @@ import Combine
     }
 
     func connect(_ device: TVDevice) {
+        wakeUntil = 0
         retryCount = 0
         start(device)
     }
@@ -183,6 +189,12 @@ import Combine
     }
     private func dropped() {
         if standby { end("TV in standby."); return }
+        if busy, !pinRequested, let tv = selected, ProcessInfo.processInfo.systemUptime < wakeUntil {
+            reset()
+            status = "Waiting for the TV to wake…"
+            scheduleRetry(tv,delay:3)
+            return
+        }
         guard let tv = selected, saved.contains(where:{ $0.id == tv.id }), retryCount < 2 else {
             end("TV unreachable. Check power, Wi-Fi and local network access.")
             return
@@ -206,6 +218,7 @@ import Combine
         online = false
         busy = false
         pointerReady = false
+        textReady = false
         pinRequested = false
         firstText = true
         volume = nil
@@ -215,8 +228,11 @@ import Combine
         nativeApps.removeAll()
         channel = ""
         source = ""
+        currentApp = ""
+        currentChannel = ""
     }
     private func end(_ message: String) {
+        wakeUntil = 0
         reset()
         status = message
     }
@@ -233,6 +249,7 @@ import Combine
         saved.insert(tv,at:0)
         persist()
         retryCount = 0
+        wakeUntil = 0
         busy = false
         online = true
         pinRequested = false
@@ -254,7 +271,7 @@ import Combine
         let type = message["type"] as? String
         let payload = message["payload"] as? TVJSON ?? [:]
         let id = message["id"] as? String ?? ""
-        if type == "error" {
+        if type == "error" || payload["returnValue"] as? Bool == false {
             if !online { end("TV refused pairing. Check LG Connect Apps or forget and pair again.") }
             else if id == "pointer" { status = "TV did not grant pointer or navigation access." }
             else if id.hasPrefix("key") { status = "This TV or app declined that command." }
@@ -269,12 +286,16 @@ import Combine
                             "network":"com.webos.service.connectionmanager/getinfo"]
             for (name,path) in requests { control?.send(TVProtocol.ssap(name,path)) }
             let states = ["volume":"audio/getVolume","audio":"audio/getStatus","channel":"tv/getCurrentChannel",
+                          "ime":"com.webos.service.ime/registerRemoteKeyboard",
                           "source":"com.webos.applicationManager/getForegroundAppInfo"]
             for (name,path) in states { control?.send(TVProtocol.ssap(name,path,subscribe:true)) }
             return
         }
         if !online {
-            if payload["pairingType"] as? String == "PIN" { pinRequested = true }
+            if payload["pairingType"] as? String == "PIN" {
+                pinRequested = true
+                status = "Enter the PIN shown on the TV."
+            }
             return
         }
         switch id {
@@ -293,37 +314,47 @@ import Combine
                 self?.status = "Pointer unavailable. Reconnect for navigation."
             }
             secondary.start()
+            DispatchQueue.main.asyncAfter(deadline:.now()+10) { [weak self,weak secondary] in
+                guard let self, let secondary, self.pointer === secondary, !self.pointerReady else { return }
+                secondary.close()
+                self.pointer = nil
+                self.status = "Pointer timed out. Reconnect for navigation."
+            }
         case "apps":
             apps = items(payload["launchPoints"],id:"id",name:"title")
+            updateSource()
         case "inputs":
-            inputs = items(payload["devices"],id:"id",name:"label")
+            inputs = [TVItem(id:"TV",name:"Live TV")] + items(payload["devices"],id:"id",name:"label").filter { $0.id != "TV" }
         case "volume","audio":
-            let state = payload["volumeStatus"] as? TVJSON ?? payload
-            if let value = state["volume"] as? Int { volume = value }
-            if let value = (state["mute"] ?? state["muted"]) as? Bool { muted = value }
+            let state = TVProtocol.audio(payload)
+            if let value = state.volume { volume = value }
+            if let value = state.muted { muted = value }
         case "channel":
-            channel = payload["channelName"] as? String ?? payload["channelNumber"] as? String ?? ""
+            currentChannel = payload["channelName"] as? String ?? payload["channelNumber"] as? String ?? ""
+            updateSource()
         case "source":
-            let appID = payload["appId"] as? String ?? ""
-            source = apps.first(where:{ $0.id == appID })?.name ?? appID
+            currentApp = payload["appId"] as? String ?? ""
+            updateSource()
+        case "ime":
+            textReady = (payload["currentWidget"] as? TVJSON)?["focus"] as? Bool == true
         case "network":
-            if selected?.mac.isEmpty == true {
-                for key in ["wiredInfo","wifiInfo"] {
-                    if let info = payload[key] as? TVJSON, let mac = info["macAddress"] as? String,
-                       TVProtocol.macBytes(mac) != nil, info["ipAddress"] as? String == selected?.host {
-                        saveMAC(mac)
-                        break
-                    }
-                }
+            if let tv = selected, tv.mac.isEmpty, let mac = TVProtocol.activeMAC(payload,host:tv.host) {
+                saveMAC(mac)
+                status = "Connected to " + tv.name
             }
         default: break
         }
+    }
+    private func updateSource() {
+        source = apps.first(where:{ $0.id == currentApp })?.name ?? currentApp
+        channel = currentApp.isEmpty || currentApp == "com.webos.app.livetv" ? currentChannel : ""
     }
     private func items(_ value: Any?, id: String, name: String) -> [TVItem] {
         var seen = Set<String>()
         var list = [TVItem]()
         for row in (value as? [TVJSON] ?? []).prefix(512) {
-            guard let item = row[id] as? String, !item.isEmpty, item.utf8.count <= 256, seen.insert(item).inserted else { continue }
+            guard row["visible"] as? Bool != false, let item = row[id] as? String,
+                  !item.isEmpty, item.utf8.count <= 256, seen.insert(item).inserted else { continue }
             let title = row[name] as? String ?? item
             list.append(TVItem(id:item,name:String(title.prefix(96))))
         }
@@ -355,7 +386,9 @@ import Combine
             }
         case "ms.remote.touchEnable": pointerReady = true
         case "ms.remote.touchDisable": pointerReady = false
-        case "ms.remote.imeStart","ms.remote.imeEnd": firstText = true
+        case "ms.remote.imeStart","ms.remote.imeEnd":
+            textReady = event == "ms.remote.imeStart"
+            firstText = true
         default: break
         }
     }
@@ -396,6 +429,8 @@ import Combine
     }
     func move(_ dx: Double, _ dy: Double) {
         guard online, pointerReady else { return }
+        // Drop stale motion while keeping room for intentional clicks and key presses.
+        guard (selected?.brand == .lg ? pointer : control)?.canMove == true else { return }
         let x = motion(dx), y = motion(dy)
         guard x != 0 || y != 0 else { return }
         if selected?.brand == .lg {
@@ -453,7 +488,8 @@ import Combine
     }
     func input(_ id: String) {
         guard online, !id.isEmpty, id.utf8.count <= 96 else { return }
-        if selected?.brand == .lg { request("tv/switchInput",["inputId":id]) }
+        if selected?.brand == .lg, id == "TV" { launch("com.webos.app.livetv") }
+        else if selected?.brand == .lg { request("tv/switchInput",["inputId":id]) }
         else if inputs.contains(where:{ $0.id == id }) { control?.send(TVProtocol.samsung(id)) }
     }
 }

@@ -66,6 +66,21 @@ final class TVTests: XCTestCase {
         let params = try XCTUnwrap(TVProtocol.keyboard(text)["params"] as? TVJSON)
         XCTAssertEqual(params["Cmd"] as? String,Data(text.utf8).base64EncodedString())
     }
+    func testWebOSSubscriptions() {
+        let nested = TVProtocol.audio(["volumeStatus":["muteStatus":true,"volume":24]])
+        XCTAssertEqual(nested.volume,24)
+        XCTAssertEqual(nested.muted,true)
+        XCTAssertEqual(TVProtocol.audio(["muted":"false"]).muted,false)
+        XCTAssertEqual(TVProtocol.audio(["mute":false,"volumeStatus":["volume":12]]).muted,false)
+        XCTAssertNil(TVProtocol.audio(["volume":10]).muted)
+        let network: TVJSON = [
+            "wiredInfo":["macAddress":"02:00:00:00:00:01","state":"connected"],
+            "wifiInfo":["macAddress":"02:00:00:00:00:02","ipAddress":host]
+        ]
+        XCTAssertEqual(TVProtocol.activeMAC(network,host:host),"02:00:00:00:00:02")
+        XCTAssertEqual(TVProtocol.activeMAC(network,host:"10.1.2.3"),"02:00:00:00:00:01")
+    }
+
     func testWakePacket() throws {
         let packet = try XCTUnwrap(TVProtocol.magic("02:10:20:30:40:50"))
         XCTAssertEqual(packet.count,102)

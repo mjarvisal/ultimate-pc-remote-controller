@@ -35,13 +35,19 @@ enum TVDiscovery {
         return n == data.count
     }
 
-    static func wake(_ packet: Data) -> Bool {
+    enum WakeMode { case broadcast, unicast, failed }
+    static func wake(_ packet: Data, host: String) -> WakeMode {
+        guard TVProtocol.local(host), packet.count == 102 else { return .failed }
         let fd = socket(AF_INET,SOCK_DGRAM,Int32(IPPROTO_UDP))
-        guard fd >= 0 else { return false }
+        guard fd >= 0 else { return .failed }
         defer { close(fd) }
+        // A unicast packet may reach a sleeping TV while its ARP entry is
+        // cached, including on iOS profiles without broadcast permission.
+        let unicast = send(fd,packet,to:host,port:9)
         var on: Int32 = 1
-        guard setsockopt(fd,SOL_SOCKET,SO_BROADCAST,&on,socklen_t(MemoryLayout<Int32>.size)) == 0 else { return false }
-        return send(fd,packet,to:"255.255.255.255",port:9)
+        if setsockopt(fd,SOL_SOCKET,SO_BROADCAST,&on,socklen_t(MemoryLayout<Int32>.size)) == 0,
+           send(fd,packet,to:"255.255.255.255",port:9) { return .broadcast }
+        return unicast ? .unicast : .failed
     }
 
     static func search() -> [TVDevice] {

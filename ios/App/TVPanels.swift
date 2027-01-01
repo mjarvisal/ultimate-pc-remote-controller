@@ -92,7 +92,7 @@ struct TVPanels: View {
 
     private var keyboard: some View {
         VStack(alignment:.leading,spacing:10) {
-            Text("Select a text field on the TV first. Some apps block remote typing.")
+            Text(tv.textReady ? "The TV is ready for text." : "Select a text field on the TV first. Some apps block remote typing.")
                 .font(.footnote).foregroundStyle(.secondary)
             TextField("Type on TV",text:$draft,axis:.vertical).lineLimit(1...4)
                 .textFieldStyle(.roundedBorder).textInputAutocapitalization(.never).autocorrectionDisabled()

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 concurrency:
   group: native-ios-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/tv-remote-0.6.0' }}
 permissions:
   contents: read
 jobs:
@@ -20,14 +20,18 @@ jobs:
         working-directory: ios
     steps:
       - uses: actions/checkout@v6
-      - run: |
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+      - name: Generate the Xcode project
+        run: |
+          curl -fsSL --retry 3 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$RUNNER_TEMP/xcodegen.zip"
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           python3 layouts.py
-          xcodegen generate
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
           xcodebuild -version
       - name: Simulator tests
         run: |
           id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r,ds in json.load(sys.stdin)["devices"].items() if "iOS" in r for d in ds if d["name"].startswith("iPhone")))')
+          xcrun simctl boot "$id" || true
           xcodebuild -quiet -scheme UltimateRemote -destination "id=$id" -derivedDataPath build -parallel-testing-enabled NO test
           ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/UltimateRemote.app UltimateRemote-Simulator.zip
       - name: Unsigned device build

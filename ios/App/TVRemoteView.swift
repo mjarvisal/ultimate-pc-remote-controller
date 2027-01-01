@@ -68,12 +68,12 @@ struct TVRemoteView: View {
             Picker("TV brand",selection:$brand) {
                 ForEach(TVBrand.allCases) { b in Text(b.rawValue).tag(b) }
             }.pickerStyle(.segmented)
-            TextField("Local IPv4 address",text:$host).keyboardType(.decimalPad)
+            TextField("Local IPv4 address",text:$host).keyboardType(.numbersAndPunctuation)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
             TextField("TV name (optional)",text:$name)
             Button {
                 let d = TVDevice(brand:brand,host:address,name:name.isEmpty ? brand.rawValue : String(name.prefix(64)))
-                tv.connect(tv.saved.first(where:{ $0.id == d.id }) ?? d)
+                tv.connect(d)
                 editDevices = false
             } label: {
                 Text("Connect to TV").frame(maxWidth:.infinity,minHeight:32)
@@ -126,7 +126,7 @@ struct TVRemoteView: View {
                         HStack {
                             TextField("00:11:22:33:44:55",text:$mac).textFieldStyle(.roundedBorder)
                                 .autocorrectionDisabled().textInputAutocapitalization(.never)
-                            Button("Save") { tv.saveMAC(mac) }.disabled(TVProtocol.macBytes(mac) == nil)
+                            Button("Save") { tv.saveMAC(mac) }.disabled(!mac.isEmpty && TVProtocol.macBytes(mac) == nil)
                         }
                     }.padding(.top,10)
                 }

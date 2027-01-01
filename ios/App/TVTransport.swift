@@ -47,6 +47,8 @@ final class TVSocket {
     private let socket: NWConnection
     private var stopped = false
     private var pending = 0
+    private var opened = false
+    var canMove: Bool { pending < 3 && !stopped }
     var pin: Data { peer.pin }
     var ready: () -> Void = {}
     var received: (TVJSON) -> Void = { _ in }
@@ -85,8 +87,11 @@ final class TVSocket {
             switch state {
             case .ready:
                 guard !self.pin.isEmpty else { self.fail(); return }
+                self.opened = true
                 self.ready()
                 self.read()
+            case .waiting:
+                if self.opened || self.peer.mismatch { self.fail() }
             case .failed, .cancelled: self.fail()
             default: break
             }

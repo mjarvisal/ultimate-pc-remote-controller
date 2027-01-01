@@ -119,6 +119,36 @@ enum TVProtocol {
                 "DataOfCmd":"base64","TypeOfRemote":"SendInputString"]]
     }
 
+    // Different generations return top-level and nested fields. Never
+    // overwrite a known value when a partial subscription event omits it.
+    static func audio(_ payload: TVJSON) -> (volume: Int?, muted: Bool?) {
+        let nested = payload["volumeStatus"] as? TVJSON ?? [:]
+        let fields = nested.merging(payload) { nestedValue, _ in nestedValue }
+        let volume = fields["volume"] as? Int ?? (fields["volume"] as? String).flatMap { Int($0) }
+        for key in ["mute","muted","muteStatus"] {
+            if let value = fields[key] as? Bool { return (volume,value) }
+            if let value = fields[key] as? String {
+                switch value.lowercased() {
+                case "true","1","on": return (volume,true)
+                case "false","0","off": return (volume,false)
+                default: break
+                }
+            }
+        }
+        return (volume,nil)
+    }
+
+    static func activeMAC(_ payload: TVJSON, host: String) -> String? {
+        var fallback: String?
+        for key in ["wiredInfo","wifiInfo"] {
+            guard let info = payload[key] as? TVJSON, let mac = info["macAddress"] as? String,
+                  macBytes(mac) != nil else { continue }
+            if info["ipAddress"] as? String == host { return mac }
+            if info["state"] as? String == "connected" { fallback = mac }
+        }
+        return fallback
+    }
+
     static func macBytes(_ mac: String) -> [UInt8]? {
         let chars = Array(mac.filter { $0 != ":" && $0 != "-" })
         guard chars.count == 12, chars.allSatisfy({ $0.isHexDigit }) else { return nil }

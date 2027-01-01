@@ -1,14 +1,20 @@
 # Ultimate PC Remote for iPhone and iPad
 
-Unofficial 0.5.0 preview 1 · iOS and iPadOS 17 or newer. Connect over TCP on a trusted LAN or VPN. Bluetooth transport is excluded. No Apple account is used by CI. This is experimental software pending physical-device and Windows interoperability testing.
+Unofficial 0.6.0 preview · build 2 · iOS and iPadOS 17 or newer. Connect over TCP on a trusted LAN or VPN. Bluetooth transport is excluded. No Apple account is used by CI. This is experimental software pending physical-device and Windows interoperability testing.
 
 ## Downloads
 
-Use the [iOS preview release](https://github.com/mjarvisal/ultimate-pc-remote-controller/releases/tag/ios-v0.5.0-preview.1) and the [Windows 0.5.0 host](https://github.com/mjarvisal/ultimate-pc-remote-controller/releases/tag/v0.5.0).
+Use the iOS build from the 0.6.0 draft or the Native iOS workflow artifact. For PC controls use the [Windows 0.5.0 host](https://github.com/mjarvisal/ultimate-pc-remote-controller/releases/tag/v0.5.0).
 
 - UltimateRemote-unsigned.ipa contains the ARM64 device application. It needs a valid signature and provisioning profile before iOS can install it. Opening this file in Safari will not install it. No Apple credentials belong in this repository.
 - UltimateRemote-Simulator.zip contains an app for Xcode Simulator on a compatible Mac. Unzip, boot an iOS Simulator, then run `xcrun simctl install booted UltimateRemote.app`.
 - SHA256SUMS contains both checksums. On Windows use `Get-FileHash .\UltimateRemote-unsigned.ipa` and compare the SHA-256 value.
+
+## TV Remote
+
+Choose **TV Remote** from the connection screen or PC mode menu. For simultaneous control, pair your TV and return to PC. Tap the TV icon above the PC surface for volume, mute and Source. Use the on-screen volume buttons on iOS. The device volume buttons retain their system function.
+
+See [TV setup and limitations](../docs/TV.md). For SSDP discovery and broadcast wake, enable Apple's multicast networking entitlement in a provisioning profile that supports it. Manual IPv4 setup works without that entitlement.
 
 ## Pair and use
 
