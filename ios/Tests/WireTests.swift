@@ -2,6 +2,15 @@ import XCTest
 @testable import UltimateRemote
 
 final class WireTests: XCTestCase {
+    func testMediaAndReport() {
+        XCTAssertEqual(Video.units([0,0,1,7,9,0,0,0,1,8]),[[7,9],[8]])
+        var r = Report()
+        r.axes[0] = -2
+        r.axes[4] = -1
+        XCTAssertEqual(r.bytes.count,28)
+        XCTAssertEqual(r.bytes.number(4,4),UInt64(Float(-1).bitPattern))
+        XCTAssertEqual(r.bytes.number(20,4),0)
+    }
     func testFrame() {
         XCTAssertEqual(Data("123456789".utf8).crc,0xcbf43926)
         let w = Wire(session:Data(1...16))
