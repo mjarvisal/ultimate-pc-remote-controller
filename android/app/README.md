@@ -23,14 +23,18 @@ The thumb target grows from 54 to 108 dp where space permits. With **Aim with th
 
 ### Air mouse direction
 
-On the Galaxy Fold, open **Menu → Touchpad and air mouse → Invert vertical air mouse**. Each switch reverses only the up/down movement for that screen and orientation. If raising the phone's top edge moves the cursor down, change that one switch. The setting applies to both aiming and tilt. Horizontal movement, touchpad gestures and gamepad gyro profiles are independent.
+Open **Menu → Touchpad and air mouse → Invert vertical air mouse** on the Galaxy Fold. The active line shows the screen, orientation and inversion state used for mouse movement. The matching switch is highlighted. Tip the top edge up while holding the pointer button. If the cursor moves down, flip the highlighted switch. This affects both aiming and tilt. Horizontal movement and touchpad gestures are independent. If the button reads **HOLD** or **ZERO**, adjust the gamepad profile under **Gyro profiles** instead.
 
 | Screen | Portrait inversion | Landscape inversion |
 | --- | --- | --- |
 | Cover | Off | On |
 | Inner | On, or the previous portrait preference | Off |
 
-The controller identifies Samsung Fold models by the `SM-F9` model prefix. On the built-in display it treats an active physical mode with a long-to-short edge ratio of at least 1.6 as the cover. This uses the panel dimensions so opening the keyboard or narrowing the app window alone cannot select the cover. Changing screen or orientation while aiming sets a fresh reference at the current cursor position.
+Upgrades preserve the four settings. **Restore cover defaults** sets the two cover switches to the values above. It leaves the inner switches and screen selection unchanged.
+
+**Air mouse screen** defaults to **Automatic**. Select **Cover screen** or **Inner screen** to override panel detection. The override stays in effect across folds and restarts. The app still selects portrait or landscape automatically. Return to **Automatic** to follow the physical screen again.
+
+For Samsung Fold models with the `SM-F9` prefix, automatic detection uses the physical display dimensions so opening the keyboard or resizing the app cannot change the panel selection. The Fold8 cover measures 1972 × 1248 pixels and the inner display measures 2448 × 1848 pixels in [Samsung’s comparison](https://www.samsung.com/de/support/mobile-devices/what-is-the-difference-between-the-galaxy-z-fold8-ultra-and-z-fold8/). Their long-to-short edge ratios are about 1.58 and 1.32. The controller now classifies a ratio of at least 1.5 as the cover. Changing screen or orientation while aiming sets a fresh reference at the current cursor position.
 
 Other phones retain the previous vertical direction in both orientations. Their portrait and landscape switches are separate.
 

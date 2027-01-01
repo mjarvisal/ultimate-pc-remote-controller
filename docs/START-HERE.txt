@@ -1,15 +1,15 @@
-ULTIMATE PC REMOTE     Windows 0.1.0-dev.11 / Android controller dev.12
+ULTIMATE PC REMOTE     Windows 0.1.0-dev.11 / Android controller dev.13
 
 UPDATING FROM A PREVIOUS TEST
-Install Android controller dev.12 over dev.4 through dev.11. If Android
+Install Android controller dev.13 over dev.4 through dev.12. If Android
 shows PC Keyboard · Remote, the controller includes the keyboard.
 Only install PC Keyboard dev.10 separately for the standalone keyboard.
 
-Galaxy Fold users can update just the controller. The cover screen now
-reverses up/down movement in portrait and landscape compared with the
-dev.11 defaults. The inner screen keeps its prior behavior. If lifting the
-phone's top edge moves the cursor down, change the matching switch under
-Menu > Touchpad and air mouse > Invert vertical air mouse.
+Galaxy Fold8 users can update just the controller. With the phone closed,
+open Menu > Touchpad and air mouse > Invert vertical air mouse. Check for
+Cover screen on the active line. Tap Restore cover defaults if you changed
+those switches in dev.12. If the wrong screen is active, select Air mouse
+screen > Cover screen. Switch back to Automatic to follow folding again.
 
 Compact, Split and PC show the number row above the letters. Try Shift+1
 for ! on US and Finnish, and AltGr+2 for @ on Finnish. Look beside Space

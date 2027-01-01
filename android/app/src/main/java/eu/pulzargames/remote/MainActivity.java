@@ -104,10 +104,7 @@ public final class MainActivity extends Activity implements Link.Listener {
         link.compensation(prefs.getBoolean("compensate", true));
         air.gain = prefs.getInt("gyro", 100) / 100f;
         air.point = prefs.getBoolean("point", true);
-        air.invertPortraitY = prefs.getBoolean("invertPortraitY", true);
-        air.invertLandscapeY = prefs.getBoolean("invertLandscapeY", false);
-        air.invertCoverPortraitY = prefs.getBoolean("invertCoverPortraitY", false);
-        air.invertCoverLandscapeY = prefs.getBoolean("invertCoverLandscapeY", true);
+        air.loadDirections(prefs);
         virtualEnabled = prefs.getBoolean("virtualPad", false);
         gyroProfile = GyroProfiles.load(prefs).active();
         gamepad.enabled = !virtualEnabled && prefs.getBoolean("gamepad", false);
@@ -236,6 +233,11 @@ public final class MainActivity extends Activity implements Link.Listener {
         controls.pad.cancelContacts();
         gamepad.reset();
         if (link.connected()) link.reset();
+    }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        if (options != null && options.showing()) controls.post(options::refreshAirDirection);
     }
 
     @Override public void onWindowFocusChanged(boolean focus) {

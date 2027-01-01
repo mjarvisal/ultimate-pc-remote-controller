@@ -18,6 +18,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 
 final class Options {
@@ -31,6 +32,10 @@ final class Options {
     private LinearLayout body;
     private EditText host, port;
     private TextView status, route;
+    private TextView airDirection;
+    private Button airPanel;
+    private final EnumMap<AirMouse.Direction, Switch> directions = new EnumMap<>(AirMouse.Direction.class);
+    private static final String[] PANELS = {"Automatic", "Cover screen", "Inner screen"};
     private String secondary;
     private boolean connectedAtOpen;
 
@@ -135,18 +140,7 @@ final class Options {
         toggle("Left-handed thumb control", "left", false);
         toggle("Aim with the phone’s top edge", "point", true);
         note("Hold the pointer button and point the top edge toward the screen. Release and hold again to re-centre. Turn off to steer by tilting instead.");
-        if (AirMouse.isGalaxyFold()) {
-            heading("Invert vertical air mouse");
-            note("If raising the top edge moves the cursor down, change the switch for that screen and orientation.");
-            toggle("Cover screen · portrait", "invertCoverPortraitY", false);
-            toggle("Cover screen · landscape", "invertCoverLandscapeY", true);
-            toggle("Inner screen · portrait", "invertPortraitY", true);
-            toggle("Inner screen · landscape", "invertLandscapeY", false);
-            heading("Pointer and gestures");
-        } else {
-            toggle("Invert vertical air mouse in portrait", "invertPortraitY", true);
-            toggle("Invert vertical air mouse in landscape", "invertLandscapeY", false);
-        }
+        airMouseDirections();
         toggle("Compensate for pointer latency", "compensate", true);
         note("Adds a small lead to steady mouse movements on slower connections. Turn off for precise positioning.");
         toggle("Windows Precision Touchpad", "precision", false);
@@ -493,6 +487,60 @@ final class Options {
         input.requestFocus();
         editor.show();
         editor.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> apply.run());
+    }
+
+    private void airMouseDirections() {
+        directions.clear();
+        if (!AirMouse.isGalaxyFold()) {
+            for (AirMouse.Direction d : new AirMouse.Direction[]{
+                    AirMouse.Direction.INNER_PORTRAIT, AirMouse.Direction.INNER_LANDSCAPE}) {
+                String orientation = d == AirMouse.Direction.INNER_PORTRAIT ? "portrait" : "landscape";
+                toggle("Invert vertical air mouse in " + orientation, d.key, d.initial);
+            }
+            return;
+        }
+
+        heading("Invert vertical air mouse");
+        airDirection = note("");
+        airDirection.setTextColor(MINT);
+        airDirection.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        airPanel = action("", () -> new AlertDialog.Builder(a).setTitle("Air mouse screen")
+                .setSingleChoiceItems(PANELS, a.air.panel(), (dialog, index) -> {
+                    prefs.edit().putInt(AirMouse.PANEL_KEY, index).apply();
+                    refreshAirDirection();
+                    dialog.dismiss();
+                }).show());
+        note("If raising the phone moves the cursor down, flip the highlighted switch. If the screen is wrong, choose it manually. Select Automatic to follow folding again.");
+        for (AirMouse.Direction d : AirMouse.Direction.values()) {
+            Switch s = toggle(d.label, d.key, d.initial);
+            // A drag on a Switch can change its checked state without a click.
+            s.setOnCheckedChangeListener((v, checked) -> {
+                prefs.edit().putBoolean(d.key, checked).apply();
+                refreshAirDirection();
+            });
+            directions.put(d, s);
+        }
+        action("Restore cover defaults", () -> {
+            for (AirMouse.Direction d : new AirMouse.Direction[]{
+                    AirMouse.Direction.COVER_PORTRAIT, AirMouse.Direction.COVER_LANDSCAPE})
+                directions.get(d).setChecked(d.initial);
+            refreshAirDirection();
+        });
+        note("HOLD and ZERO use the gamepad gyro profile. Adjust those directions under Gyro profiles.");
+        refreshAirDirection();
+        heading("Pointer and gestures");
+    }
+
+    void refreshAirDirection() {
+        if (directions.isEmpty()) return;
+        a.air.loadDirections(prefs);
+        AirMouse.Direction active = a.air.activeDirection();
+        airPanel.setText("Air mouse screen  ·  " + PANELS[a.air.panel()]);
+        airDirection.setText("Active · " + active.label + (a.air.inverted(active) ? " · inverted" : " · normal"));
+        directions.forEach((direction, s) -> {
+            s.setTextColor(direction == active ? MINT : 0xFFE2E9F0);
+            s.setTypeface(Typeface.DEFAULT, direction == active ? Typeface.BOLD : Typeface.NORMAL);
+        });
     }
 
     private void tapAction(String title, String key, int def) {

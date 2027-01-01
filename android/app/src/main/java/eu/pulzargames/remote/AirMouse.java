@@ -1,5 +1,6 @@
 package eu.pulzargames.remote;
 
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -9,20 +10,39 @@ import android.os.Build;
 import android.view.Display;
 import android.view.View;
 
+import java.util.EnumSet;
+
 final class AirMouse implements SensorEventListener {
+    // The menu and the sensor path share the same preference keys and defaults.
+    enum Direction {
+        COVER_PORTRAIT("Cover screen · portrait", "invertCoverPortraitY", false),
+        COVER_LANDSCAPE("Cover screen · landscape", "invertCoverLandscapeY", true),
+        INNER_PORTRAIT("Inner screen · portrait", "invertPortraitY", true),
+        INNER_LANDSCAPE("Inner screen · landscape", "invertLandscapeY", false);
+
+        final String label, key;
+        final boolean initial;
+        Direction(String label, String key, boolean initial) {
+            this.label = label;
+            this.key = key;
+            this.initial = initial;
+        }
+    }
+
+    static final String PANEL_KEY = "airMousePanel";
+    static final int AUTO = 0, COVER = 1, INNER = 2;
+    private int panel;
+    private final EnumSet<Direction> inversions = EnumSet.noneOf(Direction.class);
     private final SensorManager sensors;
     private final View display;
     private final Link link;
     private final AimProjection projection = new AimProjection();
     private final float[] matrix = new float[9];
     private Sensor active;
-    private boolean lastPortrait, lastCover, invertedY;
+    private Direction lastDirection;
+    private boolean lastCover, invertedY;
     float gain;
     boolean point = true;
-    boolean invertPortraitY = true;
-    boolean invertLandscapeY;
-    boolean invertCoverPortraitY;
-    boolean invertCoverLandscapeY = true;
 
     AirMouse(View owner, Link link) {
         display = owner;
@@ -56,31 +76,52 @@ final class AirMouse implements SensorEventListener {
         return Build.MODEL.startsWith("SM-F9");
     }
 
-    private static boolean onCover(Display screen) {
-        if (!isGalaxyFold() || screen.getDisplayId() != Display.DEFAULT_DISPLAY) return false;
-        // Both panels can share the logical display ID. The cover is phone-shaped
-        // and the inner panel is nearly square. Read physical pixels so split
-        // screen, the keyboard, display zoom and a 90° turn don't change panels.
+    void loadDirections(SharedPreferences prefs) {
+        int saved = prefs.getInt(PANEL_KEY, AUTO);
+        panel = isGalaxyFold() && (saved == COVER || saved == INNER) ? saved : AUTO;
+        inversions.clear();
+        for (Direction d : Direction.values())
+            if (prefs.getBoolean(d.key,d.initial)) inversions.add(d);
+    }
+
+    int panel() { return panel; }
+    boolean inverted(Direction direction) { return inversions.contains(direction); }
+
+    private static boolean detectCover(Display screen) {
+        if (!isGalaxyFold() || screen == null) return false;
+        if (screen.getDisplayId() != Display.DEFAULT_DISPLAY &&
+                (screen.getFlags() & Display.FLAG_PRESENTATION) != 0) return false;
+        // The Fold8 (SM-F971) cover is 1972/1248 = 1.580, and the inner
+        // display is 2448/1848 = 1.325. The old 1.6 cutoff missed the cover.
+        // Physical dimensions are independent of rotation and split-screen size.
         Display.Mode mode = screen.getMode();
         int w = mode.getPhysicalWidth(), h = mode.getPhysicalHeight();
         int shorter = Math.min(w, h);
-        return shorter > 0 && Math.max(w, h) >= 1.6f * shorter;
+        return shorter > 0 && Math.max(w, h) >= 1.5f * shorter;
     }
+
+    private Direction resolve(boolean detectedCover) {
+        boolean cover = panel == COVER || (panel == AUTO && detectedCover);
+        boolean portrait = display.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
+        if (cover) return portrait ? Direction.COVER_PORTRAIT : Direction.COVER_LANDSCAPE;
+        return portrait ? Direction.INNER_PORTRAIT : Direction.INNER_LANDSCAPE;
+    }
+
+    Direction activeDirection() { return resolve(detectCover(display.getDisplay())); }
 
     @Override public void onSensorChanged(SensorEvent event) {
         if (active == null || event.sensor != active || !link.connected()) return;
         Display screen = display.getDisplay();
         if (screen == null) return;
         int rotation = screen.getRotation();
-        boolean cover = onCover(screen);
-        boolean portrait = display.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
-        boolean invert = cover ? (portrait ? invertCoverPortraitY : invertCoverLandscapeY)
-                               : (portrait ? invertPortraitY : invertLandscapeY);
+        boolean cover = detectCover(screen);
+        Direction direction = resolve(cover);
+        boolean invert = inverted(direction);
         // Changing panels can change the sensor frame even when rotation and
         // the user's chosen direction are unchanged. Discard the previous aim.
-        if (cover != lastCover || portrait != lastPortrait || invertedY != invert) {
+        if (cover != lastCover || direction != lastDirection || invertedY != invert) {
             lastCover = cover;
-            lastPortrait = portrait;
+            lastDirection = direction;
             invertedY = invert;
             projection.reset();
         }

@@ -1,14 +1,14 @@
 # Ultimate PC Remote
 
-**Windows 0.1.0-dev.11 · Android controller 0.1.0-dev.12 · Standalone keyboard dev.10 · Engineering preview · 1 January 2027**
+**Windows 0.1.0-dev.11 · Android controller 0.1.0-dev.13 · Standalone keyboard dev.10 · Engineering preview · 1 January 2027**
 
 Use an Android phone as a touchpad, air mouse, keyboard and zoomable touch surface for a signed-in Windows desktop. Start with one private network connection and a blank document on the PC. This development build has passed portable tests. Android UI, Windows APIs and physical radios still require device testing.
 
-## Galaxy Fold air mouse in dev.12
+## Galaxy Fold8 cover screen in dev.13
 
-Install the **Android controller dev.12** APK over dev.11. Keep the existing Windows host, keyboard and pairings. On a Galaxy Fold, this update reverses vertical movement on the cover screen in both portrait and landscape compared with the dev.11 defaults. The unfolded screen keeps its previous behavior.
+Install **UltimateRemote-0.1.0-dev.13.apk** over the previous controller. Existing Windows hosts, keyboards and pairings can stay in place. The dev.12 detector mistook the Fold8 cover for the inner panel, so the cover switches had no effect.
 
-Hold the air mouse button and lift the top edge of the phone. If the pointer moves down, open **Menu → Touchpad and air mouse → Invert vertical air mouse** and change just the switch for the screen and orientation in use. See [air mouse settings](android/app/README.md#air-mouse-direction) for the four defaults and how the controller identifies the cover.
+Open **Menu → Touchpad and air mouse → Invert vertical air mouse**. With the phone closed, the active line should read **Cover screen** and highlight the matching orientation. If you changed the switches while testing dev.12, tap **Restore cover defaults**. This leaves the inner screen settings alone. If detection is wrong, choose **Air mouse screen → Cover screen**. Select **Automatic** to follow folding again. See [air mouse settings](android/app/README.md#air-mouse-direction).
 
 ## Startup and reconnect in dev.11
 
@@ -43,7 +43,7 @@ Only pair trusted phones. Any paired phone can become the desktop owner when hig
 
 See [gamepad setup and tests](windows/Package/README.md) for controller mapping, driver details and limitations.
 
-## Android controller dev.12
+## Android controller dev.13
 
 **To drive**, select Touchpad and enable **Virtual gamepad on touchpad**. Open **Gyro profiles → Steering wheel → Apply**. Hold the phone in landscape and tap **ZERO**. Rotate it like a steering wheel. Touch and tilt add together. Choose **Steering wheel + pedals** to also control the triggers with pitch. All players can use motion on their own Xbox controller. Gyro mouse follows desktop priority.
 
@@ -51,7 +51,7 @@ See [motion profiles and editor](docs/GYRO.md) for all eight presets, exact sens
 
 ![Android gamepad with steering and throttle](docs/screens/steering.png)
 
-Update the Android controller over dev.4 through dev.11 using the matching test certificate. Start listening in the Windows desktop app and choose **Connect** on Android.
+Update the Android controller over dev.4 through dev.12 using the matching test certificate. Start listening in the Windows desktop app and choose **Connect** on Android.
 
 | To try | Settings and behavior |
 | --- | --- |

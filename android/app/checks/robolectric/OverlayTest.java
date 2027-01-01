@@ -6,6 +6,7 @@ import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 import static org.robolectric.util.ReflectionHelpers.*;
 
+import android.app.AlertDialog;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.hardware.Sensor;
@@ -15,10 +16,13 @@ import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.Switch;
+import android.widget.TextView;
 
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
 
@@ -29,6 +33,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowBuild;
 import org.robolectric.shadows.ShadowDisplayManager;
 import org.robolectric.shadows.ShadowSensor;
@@ -322,7 +327,7 @@ public class OverlayTest {
         int original = config.orientation;
         try {
             assertTrue(activity.air.start());
-            assertTrue(activity.air.invertPortraitY);
+            assertTrue(activity.air.inverted(AirMouse.Direction.INNER_PORTRAIT));
             int x = 0, y = 0;
             // Keep the sensor rotation constant to model a change in display
             // shape while the button stays held. Every switch must re-anchor.
@@ -332,7 +337,7 @@ public class OverlayTest {
                 if (i == 3) {
                     activity.prefs.edit().putBoolean("invertPortraitY",false).apply();
                     activity.applyOptions();
-                    assertFalse(activity.air.invertPortraitY);
+                    assertFalse(activity.air.inverted(AirMouse.Direction.INNER_PORTRAIT));
                     activity.air.stop();
                     assertTrue(activity.air.start());
                 }
@@ -364,11 +369,15 @@ public class OverlayTest {
     }
 
     private void foldScreen(boolean cover, int rotation) {
-        // Keep the display ID and the narrow activity bounds constant. Only
-        // the physical mode can distinguish the cover from the inner panel.
+        // SM-F971B cover = 1972 / 1248 = 1.58, below dev.12's 1.6 cutoff.
+        // Keep the display ID and activity bounds fixed. Exercise both orders
+        // of the physical dimensions independently of the visible orientation.
         var display = root.getDisplay();
+        int shorter = cover ? 1248 : 1848;
+        int longer = cover ? 1972 : 2448;
         var mode = ShadowDisplayManager.ModeBuilder.modeBuilder(display.getMode().getModeId())
-                .setWidth(cover ? 1080 : 1968).setHeight(2200).setRefreshRate(60f).build();
+                .setWidth(rotation < 2 ? shorter : longer)
+                .setHeight(rotation < 2 ? longer : shorter).setRefreshRate(60f).build();
         ShadowDisplayManager.setSupportedModes(display.getDisplayId(),mode);
         shadowOf(display).setRotation(rotation);
         root.getResources().getConfiguration().orientation = (rotation & 1) != 0
@@ -429,6 +438,102 @@ public class OverlayTest {
 
     @Test public void foldCoverPitchWithGyroFallback() throws Exception {
         checkFoldPitch(Sensor.TYPE_GYROSCOPE);
+    }
+
+    private ByteBuffer aimWithThumb(Sensor sensor) throws Exception {
+        Finger aim = center(7,root.air);
+        send(ACTION_DOWN,aim);
+        try {
+            assertTrue(root.air.isPressed());
+            assertTrue(shadowOf(activity.getSystemService(SensorManager.class)).hasListener(activity.air));
+            return airMotionAfterAnchor(sensor);
+        } finally {
+            send(ACTION_UP,aim);
+        }
+    }
+
+    private static void assertActive(AlertDialog sheet, String label, boolean inverted) {
+        var matches = new ArrayList<View>();
+        String text = "Active · " + label + (inverted ? " · inverted" : " · normal");
+        sheet.getWindow().getDecorView().findViewsWithText(matches,text,View.FIND_VIEWS_WITH_TEXT);
+        assertTrue(text,matches.stream().anyMatch(v -> v instanceof TextView t && text.contentEquals(t.getText())));
+    }
+
+    private void checkCoverSwitch(int rotation) throws Exception {
+        ShadowBuild.setManufacturer("samsung");
+        ShadowBuild.setModel("SM-F971B");
+        var sensor = ShadowSensor.newInstance(Sensor.TYPE_GAME_ROTATION_VECTOR);
+        shadowOf(activity.getSystemService(SensorManager.class)).addSensor(sensor);
+        foldScreen(false,rotation);
+        ByteBuffer inner = aimWithThumb(sensor);
+        foldScreen(true,rotation);
+        ByteBuffer before = aimWithThumb(sensor);
+
+        activity.options.show();
+        shadowOf(Looper.getMainLooper()).idle();
+        AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
+        String label = rotation == 0 ? "Cover screen · portrait" : "Cover screen · landscape";
+        var matches = new ArrayList<View>();
+        sheet.getWindow().getDecorView().findViewsWithText(matches,label,View.FIND_VIEWS_WITH_TEXT);
+        Switch direction = (Switch)matches.stream().filter(v -> v instanceof Switch).findFirst().orElseThrow();
+        assertEquals(rotation == 1,direction.isChecked());
+        assertActive(sheet,label,direction.isChecked());
+        direction.performClick();
+        assertActive(sheet,label,direction.isChecked());
+        sheet.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(activity.options.showing());
+
+        ByteBuffer after = aimWithThumb(sensor);
+        assertTrue(before.getInt(0) > 0 && before.getInt(4) != 0);
+        assertEquals(label,before.getInt(0),after.getInt(0));
+        assertEquals(label,-before.getInt(4),after.getInt(4));
+        foldScreen(false,rotation);
+        assertEquals(inner,aimWithThumb(sensor));
+    }
+
+    @Test public void fold8PortraitSwitchReversesOnlyVerticalMotionOnCover() throws Exception {
+        checkCoverSwitch(0);
+    }
+
+    @Test public void fold8LandscapeSwitchReversesOnlyVerticalMotionOnCover() throws Exception {
+        checkCoverSwitch(1);
+    }
+
+    @Test public void screenOverrideSelectsTheSameDirectionInTheMenuAndMousePackets() throws Exception {
+        ShadowBuild.setModel("SM-F971B");
+        Sensor sensor = ShadowSensor.newInstance(Sensor.TYPE_GAME_ROTATION_VECTOR);
+        shadowOf(activity.getSystemService(SensorManager.class)).addSensor(sensor);
+        foldScreen(false,0);
+        ByteBuffer inner = aimWithThumb(sensor);
+        activity.options.show();
+        shadowOf(Looper.getMainLooper()).idle();
+        AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
+        assertActive(sheet,"Inner screen · portrait",true);
+        foldScreen(true,1);
+        activity.onConfigurationChanged(root.getResources().getConfiguration());
+        shadowOf(Looper.getMainLooper()).idle();
+        assertActive(sheet,"Cover screen · landscape",true);
+        foldScreen(false,0);
+        activity.onConfigurationChanged(root.getResources().getConfiguration());
+        shadowOf(Looper.getMainLooper()).idle();
+        var matches = new ArrayList<View>();
+        sheet.getWindow().getDecorView().findViewsWithText(matches,"Air mouse screen",View.FIND_VIEWS_WITH_TEXT);
+        matches.stream().filter(v -> v instanceof android.widget.Button).findFirst().orElseThrow().performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        var list = ShadowAlertDialog.getLatestAlertDialog().getListView();
+        assertEquals("Cover screen",list.getItemAtPosition(1));
+        list.performItemClick(list.getAdapter().getView(1,null,list),1,1);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertActive(sheet,"Cover screen · portrait",false);
+        sheet.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        ByteBuffer forced = aimWithThumb(sensor);
+        assertEquals(inner.getInt(0),forced.getInt(0));
+        assertEquals(-inner.getInt(4),forced.getInt(4));
+        activity.prefs.edit().putInt(AirMouse.PANEL_KEY, AirMouse.AUTO).apply();
+        activity.applyOptions();
+        assertEquals(inner,aimWithThumb(sensor));
     }
 
     private void profile(String id) {

@@ -107,10 +107,10 @@ public class GyroEditorTest {
         click("Inner screen · landscape");
         a.options.dismiss();
         idle();
-        assertTrue(a.air.invertCoverPortraitY);
-        assertTrue(a.air.invertCoverLandscapeY);
-        assertFalse(a.air.invertPortraitY);
-        assertTrue(a.air.invertLandscapeY);
+        assertTrue(a.air.inverted(AirMouse.Direction.COVER_PORTRAIT));
+        assertTrue(a.air.inverted(AirMouse.Direction.COVER_LANDSCAPE));
+        assertFalse(a.air.inverted(AirMouse.Direction.INNER_PORTRAIT));
+        assertTrue(a.air.inverted(AirMouse.Direction.INNER_LANDSCAPE));
         a.options.show();
         sheet = latest();
         assertTrue(((Switch)button("Cover screen · portrait")).isChecked());
@@ -127,6 +127,26 @@ public class GyroEditorTest {
         assertTrue(((Switch)button("Invert vertical air mouse in portrait")).isChecked());
         assertFalse(((Switch)button("Invert vertical air mouse in landscape")).isChecked());
         a.options.dismiss();
+    }
+
+    @Test public void restoreCoverDefaultsKeepsInnerSettingsAndScreenOverride() {
+        editor.dismiss();
+        ShadowBuild.setModel("SM-F971B");
+        a.prefs.edit().putInt(AirMouse.PANEL_KEY,AirMouse.INNER)
+                .putBoolean("invertCoverPortraitY",true).putBoolean("invertCoverLandscapeY",false)
+                .putBoolean("invertPortraitY",false).putBoolean("invertLandscapeY",true).apply();
+        a.options.show();
+        sheet = latest();
+        click("Restore cover defaults");
+        assertFalse(((Switch)button("Cover screen · portrait")).isChecked());
+        assertTrue(((Switch)button("Cover screen · landscape")).isChecked());
+        a.options.dismiss();
+        idle();
+        assertEquals(AirMouse.INNER,a.air.panel());
+        assertFalse(a.air.inverted(AirMouse.Direction.COVER_PORTRAIT));
+        assertTrue(a.air.inverted(AirMouse.Direction.COVER_LANDSCAPE));
+        assertFalse(a.air.inverted(AirMouse.Direction.INNER_PORTRAIT));
+        assertTrue(a.air.inverted(AirMouse.Direction.INNER_LANDSCAPE));
     }
 
     private void click(String text) {

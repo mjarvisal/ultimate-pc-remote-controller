@@ -34,6 +34,14 @@ dotnet publish windows/Desktop/UltimateRemote.csproj -c Release -r win-x64 --sel
 dotnet publish windows/Service/UltimateRemoteRelay.csproj -c Release -r win-x64 --self-contained true -o out/Service
 ```
 
+## Dev.13 verification
+
+Five regression tests reproduced the error on dev.12. Its simulations used 1080 × 2200 and 1968 × 2200 modes, which missed the Fold8 cover ratio. The tests now use the SM-F971B's 1248 × 1972 cover and 1848 × 2448 inner dimensions in both orders. They cover all four rotations and all three supported sensor paths. Two tests tap a switch in the Android dialog, press Done, hold the thumb control and inspect the resulting mouse packets. The Y delta must reverse while X and the inner panel stay unchanged.
+
+The controller suite now includes 45 UI tests, including the active setting label, override, return to automatic selection and restoring just the cover settings. The Android Java suites and both sets of 14 keyboard UI tests also passed.
+
+For a physical check, open settings while folded and verify the cover line in both orientations. Tap Restore cover defaults and check that pointing up moves the cursor up. Flip one switch, confirm the pointer reverses and restore it. Unfold and verify the inner screen with Automatic selected. The test device simulations do not measure sensor alignment on physical hardware.
+
 ## Dev.12 verification
 
 Only the Android controller changes in this release. The app and keyboard Java checks passed, along with 41 controller UI tests and 14 keyboard UI tests in each app. The three new sensor tests reproduced the previous cover screen behavior on dev.11 and passed with dev.12.
