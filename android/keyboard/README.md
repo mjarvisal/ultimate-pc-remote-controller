@@ -27,13 +27,30 @@ In the standalone app open **PC Keyboard → Alternate layout → Change**. In U
 | Control | Behavior |
 | --- | --- |
 | Compact, Split, PC | Switch layouts. Split leaves a gap for thumb typing. PC exposes function keys, separate left and right modifiers, and the editing cluster. |
-| 123 | Open digits and symbols. Use Shift for shifted punctuation. In the remote’s full PC layout, these keys are already present and Raw replaces 123. |
+| 123 | Open additional symbols. Use Shift for shifted punctuation. In the remote’s full PC layout, these keys are already present and Raw replaces 123. |
 | Pad | Show the numeric keypad. In PC mode at 720 dp or wider it appears alongside the main keys. On smaller screens the keypad is a separate layer. Home, End and the arrows remain visible on every layer. |
 | Language key | Shows the current layout code. Tap to switch between US and your alternative. Hold to open the alphabetical quick picker inside the keyboard. Use Cancel to return unchanged. |
-| Shift, AltGr | Key labels change on touch. Tap for one character or hold while typing several. Tap an armed modifier again to cancel it. A tap also carries across a switch between ABC and 123. |
+| Shift, AltGr | Key labels change on touch. Tap for one character or hold while typing several. Tap an armed modifier again to cancel it. In text mode a tap carries across ABC, 123 and Pad switches. |
 | Ctrl, Alt, Win | Combine modifiers before the final key for a shortcut. Holding a modifier alone sends a standalone press on release. |
 | Raw | In the controller’s PC layout, use immediate key-down and key-up events for simultaneous holds such as W + Shift. Changing modes or hiding the IME releases held keys. |
 | IME, Hide | Show the system keyboard picker or dismiss the keyboard. |
+
+### Numbers and punctuation
+
+Compact, Split and PC place the number row above the letters. Split groups 1 through 5 under the left thumb and 6 through 0 under the right. Use **123** for more symbols. The separate **Pad** page keeps its calculator arrangement. Shift, Ctrl, Win, Alt and, where supported, AltGr are available on the letter, symbol and keypad pages.
+
+The number row follows the selected language. In text mode, a smaller digit marks a long-press alternative. For example, on French AZERTY, tap the second key for `é`, press Shift then the key for `2`, or hold the key for `2`. On Japanese kana, tap for kana or hold for a digit. In Raw mode use physical number keys with the Windows layout or the numeric keypad.
+
+Each page checks its visible characters with and without Shift, AltGr and Shift+AltGr. When a character is missing, the keyboard adds `!` before Space or `?` after Space. These extra buttons send Unicode even in Raw mode. They leave held physical keys alone.
+
+| Character | Compact and Split, Finnish or US | Full PC, Finnish | Full PC, US |
+| --- | --- | --- | --- |
+| `!` | Shift + 1 | Shift + 1 | Shift + 1 |
+| `?` | Tap `?` beside Space | Shift with the `+` key | Shift with the `/` key |
+
+![Finnish Split keyboard with number row and direct question mark](../../docs/screens/keyboard-fi-split.png)
+
+![French Compact keyboard with long-press digit hints and direct exclamation mark](../../docs/screens/keyboard-fr-compact.png)
 
 ### What the keys show
 
@@ -53,14 +70,14 @@ Shift, Caps Lock, AltGr and Shift+AltGr use the selected layout in all three mod
 
 - **Finnish** includes the ISO key next to left Shift for `<`, `>` and `|`. The standard Finnish and Swedish profiles send literal accents. Layouts with accent composition, such as German, highlight available accented letters after a dead key. Tap the accent and then Space to type the accent by itself.
 - **Mandarin** supports Simplified and Traditional Chinese. Type one Pinyin syllable without a tone and use v for ü. Tap a character, page through choices with the arrows or press Space for the first choice. Tap the spelling to send it literally. There is no phrase prediction.
-- **Korean** composes two-set Hangul syllables. **Japanese** types hiragana, AltGr gives katakana and Shift provides small kana where available. Add ゛ or ゜ after a kana. Use 123 in Compact and Split for the digit-row kana. Tap the preview to commit. Use the Android IME picker for kanji conversion.
+- **Korean** composes two-set Hangul syllables. **Japanese** types hiragana, AltGr gives katakana and Shift provides small kana where available. Add ゛ or ゜ after a kana. The top row types kana in all three layouts. Tap the preview to commit. Use the Android IME picker for kanji conversion.
 - Backspace edits a pending character. Switching layouts or pressing Hide commits the preview, including any unconverted spelling. Changing editor discards any uncommitted preview so it cannot appear in the next field.
 
 ### Remote behavior
 
 Text mode sends Unicode directly, regardless of the Windows layout. Raw sends individual physical events. Match the Windows input layout, input method and lock state manually for Raw. Local composition is disabled in Raw. Exact behavior depends on the active Windows keyboard driver. The controller does not change Windows settings.
 
-Standalone dev.9 can send ordinary text through the dev.3 or dev.4 controller. In Raw mode use at least controller dev.4 for ISO and dev.5 for Brazilian ABNT_C1 and OEM_8. The dev.9 APKs use the same test certificate as both dev.8 apps. No Windows protocol changes are needed.
+Standalone dev.10 can send ordinary text through the dev.3 or dev.4 controller. In Raw mode use at least controller dev.4 for ISO and dev.5 for Brazilian ABNT_C1 and OEM_8. The dev.10 APKs use the same test certificate as both dev.9 apps. No Windows protocol changes are needed.
 
 The editor flag `eu.pulzargames.keyboard.remote` selects physical numpad and Enter events plus the Raw option. It only changes input formatting. Text input commits Unicode directly. Other Android editors control how they handle special keys and shortcuts. Windows keyboard lock indicators are not synchronized back to the IME.
 

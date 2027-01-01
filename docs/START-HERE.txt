@@ -1,9 +1,19 @@
-ULTIMATE PC REMOTE     Windows 0.1.0-dev.7 / Android controller dev.9
+ULTIMATE PC REMOTE     Windows 0.1.0-dev.11 / Android controller dev.11
 
 UPDATING FROM A PREVIOUS TEST
-Install Android controller dev.9 over dev.4 through dev.8. If Android
-shows PC Keyboard · Remote, the controller update includes haptics.
-Only install PC Keyboard dev.9 separately for the standalone keyboard.
+Install Android controller dev.11 over dev.4 through dev.10. If Android
+shows PC Keyboard · Remote, the controller includes the keyboard.
+Only install PC Keyboard dev.10 separately for the standalone keyboard.
+
+In portrait, pointing the top edge up should move the cursor up. Restore
+the earlier direction by turning off Invert vertical air mouse in portrait
+under Menu > Touchpad and air mouse. Landscape stays as before.
+
+Compact, Split and PC show the number row above the letters. Try Shift+1
+for ! on US and Finnish, and AltGr+2 for @ on Finnish. Look beside Space
+for ? or ! if the current page lacks a key combination. In text mode,
+hold a key showing a small digit to enter that digit.
+
 Vibrate on keypress starts on. To switch it off, open Menu > Set up
 the included PC keyboard, or open PC Keyboard for a standalone install.
 Hold a key to repeat it. Only the initial press requests a vibration.
@@ -12,10 +22,14 @@ Android system settings can silence keyboard feedback.
 Keep your navigation controls enabled. The last row automatically moves
 above the space Android reports for keyboard and navigation buttons.
 
-Keep Windows dev.7. No desktop update is needed for this keyboard update.
-If updating from an earlier Windows version, close the previous host and
-extract the dev.7 ZIP into a fresh folder. Open Desktop\UltimateRemote.exe
-under the same Windows account. Start listening and tap Connect on Android.
+For Windows startup and tray controls, exit the previous host and extract
+the full dev.11 ZIP into a permanent folder. Open Desktop\UltimateRemote.exe
+under the same Windows account. Start listening. Enable Start with Windows
+and optionally Start minimized to tray. Restore previous configuration
+resumes listening at sign-in. Remove any old startup shortcut or task.
+The close button hides the window. Right-click the tray icon to exit.
+See README.md for crash recovery and optional administrator mode.
+
 Updating from an Android controller older than dev.4 requires uninstalling
 the old controller, revoking its entry on Windows and pairing again.
 
@@ -111,8 +125,9 @@ all local ink only clears the phone. Set the PC brush in the target app.
 Preview settings shows the active codec, rate and input round-trip time.
 Read docs/DRAWING.md for virtual displays and coexistence tests.
 
-For later connections use Start listening and Connect. Leaving the Android
-activity disconnects. Stop listening on the PC to disconnect all paths.
+On launch, Android tries the last successful paired server up to three
+times. Open Menu > Paired servers to switch PCs or stop retries. Leaving
+the app disconnects. Stop listening on the PC to disconnect all paths.
 Use Revoke to remove a paired phone.
 
 The optional service is a separate TCP relay. Leave it uninstalled for

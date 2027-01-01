@@ -75,6 +75,11 @@ final class KeyDispatcher {
             return;
         }
         used.addAll(fingers);
+        if (KeyLayout.literal(key)) {
+            armed.clear();
+            target.text(key);
+            return;
+        }
         try {
             if (key.equals("CAPS_LOCK")) {
                 caps = !caps;
@@ -116,6 +121,12 @@ final class KeyDispatcher {
     }
 
     void rawDown(String key) {
+        // A missing glyph has no physical key code. Commit that one character
+        // without disturbing the other keys being held in Raw mode.
+        if (KeyLayout.literal(key)) {
+            target.text(key);
+            return;
+        }
         if (key.equals("CAPS_LOCK") && !held.contains(key)) caps = !caps;
         down(key);
     }

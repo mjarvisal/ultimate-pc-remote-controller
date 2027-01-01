@@ -334,6 +334,104 @@ public class UITest {
         assertNotNull(find(board, TextView.class, "DE"));
     }
 
+    private static final class Typing {
+        final SetupActivity host = Robolectric.buildActivity(SetupActivity.class).setup().get();
+        final PcKeyboardService svc = Robolectric.buildService(PcKeyboardService.class).create().get();
+        final EditText editor = new EditText(host);
+        final EditorInfo info = new EditorInfo();
+        final View board = svc.onCreateInputView();
+        final java.util.Map<String, TextView> keys =
+                org.robolectric.util.ReflectionHelpers.getField(svc, "buttons");
+
+        Typing() {
+            host.setContentView(board);
+            org.robolectric.util.ReflectionHelpers.setField(
+                    svc, "mStartedInputConnection", editor.onCreateInputConnection(info));
+        }
+
+        void open(String locale, String mode) {
+            KeyboardPreferences.of(svc).activate(KeyboardLayout.byId(locale));
+            svc.onStartInputView(info, false);
+            tool(mode);
+            measure(board);
+        }
+
+        void tool(String label) { find(board, TextView.class, label).performClick(); }
+        void tap(String id) { assertTrue(id, keys.get(id).performClick()); }
+        String label(String id) { return keys.get(id).getText().toString(); }
+        String result() { return editor.getText().toString(); }
+    }
+
+    @Test
+    public void finnishNumbersAndPunctuationCommitAboveTheLetterRows() {
+        Typing ime = new Typing();
+        for (String mode : new String[] {"Compact", "Split", "PC"}) {
+            ime.open("fi", mode);
+            View digits = (View) ime.keys.get("1").getParent();
+            View letters = (View) ime.keys.get("Q").getParent();
+            assertEquals(mode, digits.getBottom(), letters.getTop());
+            assertTrue(mode, digits.getHeight() > 0);
+            ime.tap("1");
+            ime.tap("SHIFT_LEFT");
+            assertEquals("!", ime.label("1"));
+            ime.tap("1");
+            ime.tap("ALT_RIGHT");
+            assertEquals("@", ime.label("2"));
+            ime.tap("2");
+            if (mode.equals("PC")) {
+                assertFalse(ime.keys.containsKey("?"));
+                ime.tap("SHIFT_LEFT");
+                assertEquals("?", ime.label("MINUS"));
+                ime.tap("MINUS");
+            } else {
+                ime.tap("?");
+            }
+            assertEquals(mode, "1!@?", ime.result());
+            ime.editor.setText("");
+        }
+    }
+
+    @Test
+    public void localizedNumbersKeepTheirPrimaryTextAndOfferDigitsOnHold() {
+        Typing ime = new Typing();
+        ime.open("fr", "Compact");
+        assertTrue(ime.label("2").startsWith("é"));
+        assertTrue(ime.label("2").endsWith("2"));
+        ime.tap("2");
+        ime.tap("SHIFT_LEFT");
+        assertEquals("2", ime.label("2"));
+        ime.tap("2");
+        assertTrue(ime.keys.get("2").performLongClick());
+        assertEquals("é22", ime.result());
+        ime.open("ja", "Split");
+        assertTrue(ime.label("1").startsWith("ぬ"));
+        assertTrue(ime.keys.get("1").performLongClick());
+        ime.tap("!");
+        ime.tap("?");
+        assertEquals("é221!?", ime.result());
+    }
+
+    @Test
+    public void modifiersCarryAcrossSymbolAndPadToggles() {
+        Typing ime = new Typing();
+        ime.open("pl-extended", "Split");
+        ime.tap("SHIFT_LEFT");
+        ime.tap("ALT_RIGHT");
+        ime.tap("A");
+        assertEquals("Ą", ime.result());
+        ime.tap("SHIFT_LEFT");
+        ime.tool("123");
+        assertEquals("!", ime.label("1"));
+        ime.tap("1");
+        ime.tool("Pad");
+        ime.tap("?");
+        ime.tap("SHIFT_LEFT");
+        ime.tool("Pad");
+        assertEquals("!", ime.label("1"));
+        ime.tap("1");
+        assertEquals("Ą!?!", ime.result());
+    }
+
     @Test
     public void modifiersAndCandidateCommitVisibleText() {
         var host = Robolectric.buildActivity(SetupActivity.class).setup().get();

@@ -1,20 +1,34 @@
 # Ultimate PC Remote
 
-**Windows 0.1.0-dev.7 · Android controller 0.1.0-dev.9 · Standalone keyboard dev.9 · Engineering preview · 31 December 2026**
+**Windows 0.1.0-dev.11 · Android controller 0.1.0-dev.11 · Standalone keyboard dev.10 · Engineering preview · 1 January 2027**
 
 Use an Android phone as a touchpad, air mouse, keyboard and zoomable touch surface for a signed-in Windows desktop. Start with one private network connection and a blank document on the PC. This development build has passed portable tests. Android UI, Windows APIs and physical radios still require device testing.
 
-## Android keyboard update in dev.9
+## Startup and reconnect in dev.11
 
-If your selected keyboard is **PC Keyboard · Remote**, install the updated **Ultimate Remote** APK over the previous version. The standalone **PC Keyboard** APK is only for a separate installation. The Android release keeps your Windows dev.7 host and pairing unchanged.
+1. Exit the old host and extract the full Windows ZIP to a permanent folder. Run **Desktop/UltimateRemote.exe** normally under the same Windows account. Remove any older startup shortcut or scheduled task to avoid duplicate launches.
+2. Select the address, port and input settings. Click **Start listening**, then enable **Start with Windows** and optionally **Start minimized to tray**. Leave **Restore previous configuration** checked to resume listening at sign-in. If the saved address is unavailable, the host waits up to one minute before showing the window. Pairing stays closed until you open it.
+3. On Android, open **Menu → Paired servers** to switch PCs. The last successful primary connection becomes the automatic target. Each saved connection gets up to three attempts. **Disconnect** or **Stop connection attempts** cancels retries. The app releases inputs when backgrounded. Bluetooth and TCP addresses may appear separately. If the old saved address was untrusted, select a paired server once. Automatic retries never replay pairing codes.
+
+Closing or minimizing the Windows window hides it. Double-click the tray icon to reopen it. Right-click for connected phones, launch settings, **Restart server** or **Exit**. Choose **Stop listening** before exiting to launch stopped next time. Locking, disconnecting the Windows session or sleeping stops the listener. Restart it manually when you return.
+
+**Restart after a crash** uses a second process to watch the server. An abnormal exit triggers a restart after five seconds. Recovery rearms after one stable minute. **Run as administrator (UAC)** applies on the next launch and permits paired phones to operate elevated programs. Windows may prompt at each sign-in. Keep it off for ordinary use. Declining UAC returns to standard mode. Test the setup locally before relying on unattended startup.
+
+## Air mouse and keyboard in dev.10
+
+If your selected keyboard is **PC Keyboard · Remote**, install the updated **Ultimate Remote** APK over the previous version. The standalone **PC Keyboard** APK is only for a separate installation. The keyboard and air mouse updates also work with the Windows dev.7 host and existing pairings.
+
+**Portrait air mouse** reverses vertical movement by default to match the reported Fold8 behavior. Pointing the top edge up should move the cursor up. Landscape, left and right movement, and gamepad gyro mappings stay unchanged. To restore the earlier direction, switch off **Menu → Touchpad and air mouse → Invert vertical air mouse in portrait**.
+
+**Compact, Split and PC** show a number row directly above the letters. Shift and AltGr follow the selected language. On Finnish, Shift+1 gives `!` and AltGr+2 gives `@`. If the visible keys cannot type `?` or `!` with any of the available character modifiers, a dedicated key appears beside Space. Hold a key with a small digit to enter that digit in text mode. See the [keyboard guide](android/keyboard/README.md#numbers-and-punctuation).
 
 **Vibrate on keypress** starts enabled for both new installs and upgrades. To change it, open **Menu → Set up the included PC keyboard** in Ultimate Remote or open the standalone **PC Keyboard** app. The keyboard requests a short pulse for each key you touch, including simultaneous presses. Holding a key to repeat it gives one pulse. Android controls whether and how strongly the phone vibrates.
 
-The keyboard keeps the keys above the Android keyboard switcher, hide button and gesture handle. Keep your preferred Samsung One UI settings. Try the test field in keyboard setup, then tap Home, the arrows and End. See [keyboard testing](docs/VERIFY.md#dev9-verification).
+The keyboard keeps the keys above the Android keyboard switcher, hide button and gesture handle. Keep your preferred Samsung One UI settings. Try the test field in keyboard setup, then tap Home, the arrows and End. See [keyboard testing](docs/VERIFY.md#dev10-verification).
 
-## Multiple players on Windows dev.7
+## Multiple players on Windows
 
-Close the old host and extract the new Windows ZIP to a fresh folder. Run **Desktop/UltimateRemote.exe** under the same Windows account. Paired phones keep their credentials and start at priority 0. Android dev.6 works with the new host. Gamepad motion profiles are available from Android dev.7 onward.
+Paired phones keep their credentials. New devices start at priority 0. Android dev.6 works with the new host. Gamepad motion profiles are available from Android dev.7 onward.
 
 1. For Xbox output, use an existing [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0) installation on the Windows machine running the game. The driver is [retired](https://docs.nefarius.at/projects/ViGEm/End-of-Life/). The desktop app includes its client library and makes no driver or Sunshine/Apollo configuration changes.
 2. Select **Gamepad output → Xbox 360 (ViGEmBus)**, then **Start listening**. Connect up to four phones. Pair each new phone separately. The Windows host requests one Xbox 360 device per connected phone, even before the game launches. Xbox mode never converts controller reports to keyboard events.
@@ -25,7 +39,7 @@ Only pair trusted phones. Any paired phone can become the desktop owner when hig
 
 See [gamepad setup and tests](windows/Package/README.md) for controller mapping, driver details and limitations.
 
-## Android controller dev.9
+## Android controller dev.11
 
 **To drive**, select Touchpad and enable **Virtual gamepad on touchpad**. Open **Gyro profiles → Steering wheel → Apply**. Hold the phone in landscape and tap **ZERO**. Rotate it like a steering wheel. Touch and tilt add together. Choose **Steering wheel + pedals** to also control the triggers with pitch. All players can use motion on their own Xbox controller. Gyro mouse follows desktop priority.
 
@@ -33,7 +47,7 @@ See [motion profiles and editor](docs/GYRO.md) for all eight presets, exact sens
 
 ![Android gamepad with steering and throttle](docs/screens/steering.png)
 
-Update the Android controller over dev.4 through dev.8 using the matching test certificate. Start listening in the Windows desktop app and choose **Connect** on Android.
+Update the Android controller over dev.4 through dev.10 using the matching test certificate. Start listening in the Windows desktop app and choose **Connect** on Android.
 
 | To try | Settings and behavior |
 | --- | --- |
@@ -92,7 +106,7 @@ The PC generates a single-use code for its listening address on your LAN or VPN.
 ## Boundaries of this build
 
 - A paired phone can control the unlocked desktop with the signed-in user's privileges. Trust only devices you control. The portable Windows binaries have no publisher signature. The APKs use a temporary development certificate. Rebuilding with a different certificate requires uninstalling the old test app and pairing again. Revoke its old Windows entry.
-- Input and approval run in the interactive desktop. Elevated programs, UAC, the lock screen, protected video and some games are outside its reliable reach. The optional service only forwards encrypted TCP traffic. Do not install it for a basic test.
+- Input and approval run in the interactive desktop. Elevated programs require the administrator option. UAC prompts, the lock screen, protected video and some games remain outside its reliable reach. The optional service only forwards encrypted TCP traffic. Do not install it for a basic test.
 - The preview uses Windows Graphics Capture with a GDI fallback, region cropping and up to 2048 pixels per edge over TCP. Bluetooth uses compact JPEG up to 512 pixels per edge. Optional hardware H.264 and HEVC need compatible drivers, media components and an Android hardware decoder. JPEG remains available. High frame rates, HDR fidelity and coexistence on actual hardware are unverified. Absolute drawing uses Windows touch injection.
 - Gamepad forwarding uses either the touch overlay or one controller attached to Android. The Xbox 360 option requires an installed ViGEmBus driver. The separate Windows injection option may use a keyboard fallback for the desktop owner. Live Windows and Steam detection still require on-device verification.
 - Native Precision Touchpad support depends on the Windows build. The default pad uses Android gestures. Keyboard hints require Windows opt-in and depend on focus metadata supplied by the app. A saved Android opt-out takes precedence.

@@ -8,6 +8,10 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.inputmethodservice.InputMethodService;
 import android.os.SystemClock;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.SuperscriptSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.InputDevice;
@@ -172,7 +176,7 @@ public final class PcKeyboardService extends InputMethodService implements KeyDi
                 render(true);
             });
         }
-        tool(tools, "Pad", 1, pad, () -> { pad = !pad; render(); });
+        tool(tools, "Pad", 1, pad, () -> { pad = !pad; render(!raw); });
         boolean alternate = layout != KeyboardLayout.US;
         KeyboardLayout next = alternate ? KeyboardLayout.US : alternative;
         TextView language = tool(tools, layout.badge, .96f, alternate, () -> changeLayout(next));
@@ -293,7 +297,7 @@ public final class PcKeyboardService extends InputMethodService implements KeyDi
         boolean altGr = keys.altGr(layout);
         String label = keys.label(id, layout);
         boolean plain = KeyboardLayout.printable(id);
-        boolean printable = plain || KeyLayout.padText(id, layout) != null;
+        boolean printable = plain || KeyLayout.literal(id) || KeyLayout.padText(id, layout) != null;
         String glyph = layout.text(id,keys.shifted(),keys.caps,altGr);
         boolean mapped = altGr && glyph != null;
         boolean dim = plain && glyph == null;
@@ -304,8 +308,19 @@ public final class PcKeyboardService extends InputMethodService implements KeyDi
                 mapped = true;
             }
         }
-        if (!label.contentEquals(button.getText())) button.setText(label);
+        boolean hint = !raw && !keys.touching() && !keys.armed()
+                && KeyLayout.digitHint(id, layout) && !id.equals(label);
+        if (hint) {
+            // Preserve AZERTY, kana and other native top-row mappings. The small
+            // digit is a long-press alternative, never part of the text sent.
+            SpannableString face = new SpannableString(label + "\u2009" + id);
+            int start = face.length() - 1;
+            face.setSpan(new RelativeSizeSpan(.67f),start,face.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            face.setSpan(new SuperscriptSpan(),start,face.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            button.setText(face);
+        } else if (!label.contentEquals(button.getText())) button.setText(label);
         String spoken = printable || layout.altGr && id.equals("ALT_RIGHT") ? label : description(id);
+        if (hint) spoken += ", hold for " + id;
         if (dim) spoken += altGr ? ", no AltGr symbol" : ", no character";
         if (!spoken.contentEquals(button.getContentDescription())) button.setContentDescription(spoken);
         boolean active = keys.active(id);
@@ -383,6 +398,14 @@ public final class PcKeyboardService extends InputMethodService implements KeyDi
         });
         if (KeyLayout.repeatable(name)) {
             view.setOnLongClickListener(v -> { repeat(v, name, 0); return true; });
+        } else if (KeyLayout.digitHint(name, layout)) {
+            view.setOnLongClickListener(v -> {
+                if (keys.armed() || keys.touching()) return false;
+                flush();
+                commit(name);
+                refresh();
+                return true;
+            });
         }
     }
 

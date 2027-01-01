@@ -7,17 +7,21 @@ The controller requires Android 10 or later. The included keyboard is optional. 
 1. On Windows, start the host on the LAN or VPN interface. For Bluetooth, bond the phone and PC in their system settings and enable the Windows Bluetooth listener.
 2. Choose **Start listening** and **Pair with QR**. On Android, open the top-right menu, choose **Scan PC QR code** and grant camera access. The phone reads the PC address, port and key fingerprint directly from the QR code. Scanning runs locally. No photos are saved.
 3. Compare the three groups of the phone code on both screens. If they match, check **The phone codes match** on Windows and choose **Approve** within 90 seconds. Deny unexpected requests. For an expired or cancelled code, reopen **Pair with QR**.
-4. The menu icon turns mint when connected. Reconnect using **Connect** with the saved address. If the host identity changed, verify it before using **Forget PC identity** and pairing again. To revoke access, remove the phone on Windows.
+4. The menu icon turns mint when connected. The app reconnects to the last successful paired server on launch. Use **Menu → Paired servers** to switch PCs or **Connect** to specify an address manually. If the host identity changed, verify it before using **Forget PC identity** and pairing again. To revoke access, remove the phone on Windows.
 
 **Pair without a camera** using **Pair with PIN** on Windows. In the Android menu enter the PC address and port (default 47381) or choose a bonded Bluetooth PC. Tap **Connect**. Compare every PC fingerprint group. Cancel if any differs. If all match, tap **Fingerprints match** and enter the displayed eight-digit PIN on Windows.
 
-**Bluetooth backup** can be added during a manual connection. Enter the TCP address, then choose the same PC under **Add a Bluetooth backup**. To remove an optional backup from the form, tap its address. Android requests Nearby Devices permission only for Bluetooth. Switching apps or leaving for keyboard setup closes the session. Reconnect from the menu on return.
+**Saved connections** get up to three attempts per sequence. **Stop connection attempts** cancels retries. A successful primary connection becomes the next automatic target. TCP and Bluetooth endpoints can appear separately. If the address retained by an older version was untrusted, choose the desired paired server once. Pairing codes are never replayed.
+
+**Bluetooth backup** can be added during a manual connection. Enter the TCP address, then choose the same PC under **Add a Bluetooth backup**. To remove an optional backup from the form, tap its address. Android requests Nearby Devices permission only for Bluetooth. Switching apps or leaving for keyboard setup closes the session. Returning after leaving an active session starts a new connection attempt.
 
 ## Sensitivity
 
 Open the menu and scroll to **Sensitivity**. Use **Touchpad pointer**, **Air mouse** and **Two-finger scrolling** independently. Drag the horizontal slider or tap its percentage and enter any whole number from 25 through 300. Tap **Apply** or press **Done** on the keyboard. Cancelling leaves the previous setting intact. Each slider saves locally and has its own **Reset** to 100%. The pointer and scrolling gains apply to Android gestures. Native Windows touchpad contacts and absolute drawing coordinates bypass those two gains.
 
 The thumb target grows from 54 to 108 dp where space permits. With **Aim with the phone’s top edge** on, the initial direction of the centre of the visible top edge sets the origin. Android fused orientation defines a ray through that edge. The controller projects changes onto a plane perpendicular to the initial direction. Rotating around that ray leaves the cursor still. The phone measures angles only. Sliding the entire phone sideways without pivoting it cannot move the cursor. Sensitivity, OS acceleration and optional pointer compensation affect cursor travel. Re-grip to re-centre. Turning this option off or lacking a rotation vector selects gyro tilt with the horizontal polarity reversed from dev.5.
+
+**Menu → Touchpad and air mouse → Invert vertical air mouse in portrait** is on by default for new installs and upgrades. It reverses the vertical direction in portrait for both pointing and gyro tilt. The controller checks Android’s active display orientation, including when a fold changes the display shape. Switching direction resets the reference before movement resumes. Turn the option off if portrait pitch already tracked your motion correctly. Horizontal movement, landscape, touchpad gestures and gamepad gyro profiles retain their previous directions.
 
 ## Controls
 
@@ -71,7 +75,7 @@ A keyboard may keep candidates private until selection. Windows editors differ i
 
 **Gyro profiles** offers eight presets and an editor. Enable the overlay, choose **Steering wheel** and tap **Apply**. Close the menu and tap **ZERO** at your neutral position. To control triggers, aim with a stick or use motion as a mouse, see the [profile guide](../../docs/GYRO.md). All players can mix motion with their own Xbox controls. Mouse motion follows desktop ownership.
 
-On Windows dev.7 select **Gamepad output → Xbox 360 (ViGEmBus)** before starting the listener. Each of up to four phones can use an independent [Xbox 360 controller](../../windows/Package/README.md) when slots are available. The **Owner** in Windows has exclusive desktop inputs and screen preview. Other phones can still play. The role is shown on Windows. The overlay takes priority over forwarding a physical device. Turn the overlay off to restore the saved hardware preference.
+On Windows dev.7 or later select **Gamepad output → Xbox 360 (ViGEmBus)** before starting the listener. Each of up to four phones can use an independent [Xbox 360 controller](../../windows/Package/README.md) when slots are available. The **Owner** in Windows has exclusive desktop inputs and screen preview. Other phones can still play. The role is shown on Windows. The overlay takes priority over forwarding a physical device. Turn the overlay off to restore the saved hardware preference.
 
 **Forward a connected gamepad** accepts one USB or Bluetooth game controller connected to Android. Enable controller input on the host as well. Left and right sticks, triggers, D-pad, face buttons, stick clicks, shoulders, Start and Select are mapped. Device-specific layouts can differ.
 

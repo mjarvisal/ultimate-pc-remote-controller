@@ -11,8 +11,8 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationIcon>Remote.ico</ApplicationIcon>
     <Version>0.1.0</Version>
-    <FileVersion>0.1.0.7</FileVersion>
-    <InformationalVersion>0.1.0-dev.7</InformationalVersion>
+    <FileVersion>0.1.0.11</FileVersion>
+    <InformationalVersion>0.1.0-dev.11</InformationalVersion>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
   </PropertyGroup>

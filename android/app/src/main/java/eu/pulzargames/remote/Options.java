@@ -67,6 +67,19 @@ final class Options {
         heading("Connection");
         status = note(a.lastStatus);
         status.setTextColor(MINT);
+        var saved=a.link.servers();
+        if(!saved.isEmpty()){
+            heading("Paired servers");
+            for(String key:saved){
+                String label=key.replace("#","  ·  ")+(key.equals(a.link.lastServer())?"  ·  Last connected":"");
+                action(label,()->{
+                    a.controls.pad.select(RemotePad.Mode.PAD);
+                    dismiss();
+                    a.link.saved(key,1);
+                });
+            }
+            if(!connectedAtOpen)action("Stop connection attempts",()->a.link.disconnect());
+        }
         if (!connectedAtOpen) {
             Button scan = action("Scan PC QR code", () -> { dismiss(); a.scanPc(); });
             scan.setBackground(buttonBackground(true));
@@ -122,6 +135,7 @@ final class Options {
         toggle("Left-handed thumb control", "left", false);
         toggle("Aim with the phone’s top edge", "point", true);
         note("Hold the pointer button and point the top edge toward the screen. Release and hold again to re-centre. Turn off to steer by tilting instead.");
+        toggle("Invert vertical air mouse in portrait", "invertPortraitY", true);
         toggle("Compensate for pointer latency", "compensate", true);
         note("Adds a small lead to steady mouse movements on slower connections. Turn off for precise positioning.");
         toggle("Windows Precision Touchpad", "precision", false);

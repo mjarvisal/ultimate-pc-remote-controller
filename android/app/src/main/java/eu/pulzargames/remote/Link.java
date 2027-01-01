@@ -65,8 +65,46 @@ public final class Link implements RemoteInput.Sink {
         peers=context.getSharedPreferences("trusted_servers",Context.MODE_PRIVATE);
     }
     private static String endpoint(String host,int port){return host.toLowerCase(Locale.ROOT)+"#"+port;}
+    private int attempt;
+    private static final String LAST="@last";
+    private SharedPreferences routes(){return context.getSharedPreferences("server_routes",Context.MODE_PRIVATE);}
+    String lastServer(){
+        SharedPreferences r=routes();
+        if(!r.contains(LAST)){
+            SharedPreferences c=context.getSharedPreferences("controls",Context.MODE_PRIVATE);
+            String key=endpoint(c.getString("host",""),c.getInt("port",47381));
+            r.edit().putString(LAST,peers.contains(key)?key:"").putString(key,c.getString("secondary","")).apply();
+        }
+        return r.getString(LAST,"");
+    }
+    List<String> servers(){
+        String last=lastServer();
+        List<String> keys=new ArrayList<>(peers.getAll().keySet());
+        Collections.sort(keys);
+        if(keys.remove(last))keys.add(0,last);
+        return keys;
+    }
+    synchronized void resumeLast(){
+        String last=lastServer();
+        if(peers.contains(last))saved(last,1);
+    }
+    synchronized void saved(String key,int number){
+        int split=key.lastIndexOf('#');
+        String pin=peers.getString(key,null);
+        if(split<1 || pin==null)return;
+        String host=key.substring(0,split);
+        if(host.startsWith("bt:"))host="bt:"+host.substring(3).toUpperCase(Locale.ROOT);
+        int port=Integer.parseInt(key.substring(split+1));
+        startSession();
+        attempt=number;
+        report("Connecting to "+host+" · "+number+"/3",false);
+        open(host,port,pin,routes().getString(key,""),false,null);
+    }
     void forget(String host,int port) {
         disconnect();
+        String key=endpoint(host,port);
+        if(key.equals(lastServer()))routes().edit().putString(LAST,"").apply();
+        routes().edit().remove(key).apply();
         peers.edit().remove(endpoint(host,port)).apply();
     }
     private void post(long g,Runnable event) {
@@ -115,7 +153,7 @@ public final class Link implements RemoteInput.Sink {
         if(confirmation!=null) confirmation.complete(verified);
     }
     private void stop() {
-        generation++;
+        generation++; attempt=0;
         if(confirmation!=null) confirmation.complete(false);
         confirmation=null;
         if(scheduler!=null)scheduler.shutdownNow();
@@ -129,7 +167,19 @@ public final class Link implements RemoteInput.Sink {
     private synchronized void lost(Path p,String reason) {
         if(!paths.remove(p))return;
         p.close();
-        if(!connected()){stop();report(reason,false);}
+        if(!connected()){
+            int n=attempt;
+            stop();
+            if(p.ready || RetryPolicy.next(n)>0){
+                long ticket=generation;
+                int next=p.ready?1:RetryPolicy.next(n);
+                String target=p.ready?lastServer():endpoint(p.host,p.port);
+                report(p.ready?"Connection lost · reconnecting…":"Attempt "+n+"/3 failed · retrying…",false);
+                ui.postDelayed(()->{synchronized(Link.this){
+                    if(generation==ticket)saved(target,next);
+                }},1500L*Math.max(1,n));
+            }else report(n==3?"3 attempts failed. "+reason:reason,false);
+        }
         else report("Connected · "+activeRoute()+" only",true);
     }
     private String activeRoute() {
@@ -184,6 +234,7 @@ public final class Link implements RemoteInput.Sink {
 
     private final class Path {
         final long g=generation;
+        final boolean savedOnly=attempt>0;
         final byte[] id=session;
         final String host,expected,secondary;
         final int port;
@@ -251,7 +302,7 @@ public final class Link implements RemoteInput.Sink {
                         post(g,()->listener.qrApproval(host,phoneCode));
                     }
                     hello=qr.claim(model);
-                } else if(gate==2 && !backup){
+                } else if(gate==2 && !backup && !savedOnly){
                     String pin=String.format(Locale.ROOT,"%08d",rng.nextInt(100000000));
                     String fp=tls.fingerprint.substring(0,24).replaceAll("(.{4})(?!$)","$1  ");
                     var answer=new CompletableFuture<Boolean>();
@@ -284,7 +335,12 @@ public final class Link implements RemoteInput.Sink {
                 synchronized(Link.this){
                     check();
                     peers.edit().putString(endpoint(host,port),tls.fingerprint).apply();
-                    if(qr!=null)context.getSharedPreferences("controls",Context.MODE_PRIVATE).edit()
+                    if(!backup){
+                        String key=endpoint(host,port);
+                        routes().edit().putString(LAST,key).putString(key,secondary==null?"":secondary).apply();
+                        attempt=0;
+                    }
+                    if(!backup)context.getSharedPreferences("controls",Context.MODE_PRIVATE).edit()
                         .putString("host",host).putInt("port",port).putString("secondary",secondary==null?"":secondary).apply();
                     trusted=tls.fingerprint;
                     ready=true;

@@ -47,11 +47,12 @@ final class KeyLayout {
         String alt = layout.altGr ? " ALT_RIGHT" : "";
         if (pad) {
             for (String[] keys : PAD) lines.add(keys);
+            lines.add(row("SHIFT_LEFT CTRL_LEFT META_LEFT ALT_LEFT" + alt));
         } else if (symbols) {
             lines.add(NUMBERS);
             lines.add(row("GRAVE MINUS EQUALS LEFT_BRACKET RIGHT_BRACKET BACKSLASH" + iso + extra));
             lines.add(row("SHIFT_LEFT SEMICOLON APOSTROPHE COMMA PERIOD SLASH" + alt + " DEL"));
-            lines.add(row("TAB ESCAPE SPACE ENTER"));
+            lines.add(row("TAB ESCAPE CTRL_LEFT META_LEFT ALT_LEFT SPACE ENTER"));
         } else if (mode == Mode.PC) {
             for (int i=0; i<PC.length; ++i) {
                 if (layout.iso && i==3) lines.add(row("TAB Q W E R T Y U I O P LEFT_BRACKET RIGHT_BRACKET"));
@@ -69,12 +70,14 @@ final class KeyLayout {
             for (String key : row("SEMICOLON APOSTROPHE BACKSLASH"))
                 if (letter(layout,key)) middle += " " + key;
             boolean third = letter(layout,"COMMA") || letter(layout,"PERIOD") || letter(layout,"SLASH");
+            lines.add(NUMBERS);
             lines.add(row(top));
             lines.add(row(middle));
             lines.add(row("SHIFT_LEFT Z X C V B N M" + (third ? " COMMA PERIOD SLASH" : "") + " DEL"));
             lines.add(row("CTRL_LEFT META_LEFT ALT_LEFT" + (third ? "" : " COMMA") + " SPACE"
                     + alt + (third ? "" : " PERIOD") + " ENTER"));
         }
+        addMissingPunctuation(lines, layout);
         lines.add(NAV);
         if (mode == Mode.SPLIT && !pad) {
             for (int i = 0; i < lines.size(); i++) {
@@ -88,6 +91,43 @@ final class KeyLayout {
             }
         }
         return lines;
+    }
+
+    static boolean literal(String key) {
+        return key.equals("!") || key.equals("?");
+    }
+
+    static boolean digitHint(String key, KeyboardLayout layout) {
+        return key.length() == 1 && key.charAt(0) >= '0' && key.charAt(0) <= '9'
+                && !key.equals(layout.text(key, false, false, false));
+    }
+
+    /** Check the positions actually on this page. A dimmed fallback label
+     * doesn't guarantee that the active modifier combination produces text.
+     * Every page has Shift, and AltGr where supported by the selected locale. */
+    private static void addMissingPunctuation(List<String[]> lines, KeyboardLayout layout) {
+        boolean bang = false, question = false;
+        int spaceRow = -1;
+        for (int i = 0; i < lines.size(); i++) {
+            for (String key : lines.get(i)) {
+                if (key.equals("SPACE")) spaceRow = i;
+                if (!KeyboardLayout.printable(key)) continue;
+                for (int mask = 0; mask < (layout.altGr ? 4 : 2); mask++) {
+                    String glyph = layout.text(key, (mask & 1) != 0, false, (mask & 2) != 0);
+                    bang |= "!".equals(glyph);
+                    question |= "?".equals(glyph);
+                    if (bang && question) return;
+                }
+            }
+        }
+        // Make a fresh row. The original arrays are shared across layouts.
+        List<String> expanded = new ArrayList<>();
+        for (String key : lines.get(spaceRow)) {
+            if (key.equals("SPACE") && !bang) expanded.add("!");
+            expanded.add(key);
+            if (key.equals("SPACE") && !question) expanded.add("?");
+        }
+        lines.set(spaceRow, expanded.toArray(new String[0]));
     }
 
     /** Beside the full keyboard, omit duplicate Backspace, Space and navigation controls. */

@@ -14,3 +14,4 @@ java -cp "$tmp:$sdk" eu.pulzargames.remote.AimChecks
 java -cp "$tmp:$sdk" eu.pulzargames.remote.VirtualPadChecks
 java -cp "$tmp:$sdk" eu.pulzargames.remote.MotionAxesChecks
 java -cp "$tmp:$sdk" eu.pulzargames.remote.GyroMixerChecks
+java -cp "$tmp:$sdk" eu.pulzargames.remote.RetryChecks

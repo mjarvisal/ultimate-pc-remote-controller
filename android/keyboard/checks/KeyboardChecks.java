@@ -26,7 +26,8 @@ public final class KeyboardChecks implements KeyDispatcher.Target {
     private static Set<String> layer(Mode mode, boolean symbols, boolean pad, KeyboardLayout layout) {
         Set<String> keys = new HashSet<>();
         String context = layout.id + " " + mode + (pad ? " pad " : symbols ? " symbols " : " ");
-        for (String[] row : KeyLayout.rows(mode, symbols, pad, layout)) {
+        List<String[]> rows = KeyLayout.rows(mode, symbols, pad, layout);
+        for (String[] row : rows) {
             boolean gap = false;
             for (String name : row) {
                 if (name.equals(KeyLayout.GAP)) {
@@ -39,6 +40,38 @@ public final class KeyboardChecks implements KeyDispatcher.Target {
             require(gap == (mode == Mode.SPLIT && !pad), context + "split row layout");
         }
         require(keys.containsAll(Arrays.asList(KeyLayout.NAV)), context + "missing navigation keys");
+        require(keys.containsAll(List.of("CTRL_LEFT", "META_LEFT", "ALT_LEFT", "SHIFT_LEFT")),
+                context + "missing modifier");
+        require(!layout.altGr || keys.contains("ALT_RIGHT"), context + "missing AltGr");
+        if (!pad) {
+            int digitRow = symbols || mode != Mode.PC ? 0 : 2;
+            List<String> numbers = new ArrayList<>();
+            for (String key : rows.get(digitRow)) if (key.matches("[0-9]")) numbers.add(key);
+            require(String.join("",numbers).equals("1234567890"), context + "number row order");
+            if (!symbols) require(Arrays.asList(rows.get(digitRow+1)).contains("Q"),
+                    context + "digits not directly above letter keys");
+            if (mode == Mode.SPLIT) require(rows.get(digitRow)[5].equals(KeyLayout.GAP),
+                    context + "expected 5 + 5 digit split");
+            for (String key : numbers) {
+                boolean direct = key.equals(layout.text(key,false,false,false));
+                require(direct != KeyLayout.digitHint(key,layout),context + "digit alternative " + key);
+            }
+        }
+        for (String mark : List.of("!", "?")) {
+            boolean nativeKey = false;
+            for (String position : keys) {
+                if (!KeyboardLayout.printable(position)) continue;
+                for (boolean shift : BOOL) {
+                    for (boolean gr : BOOL) {
+                        if (gr && (!keys.contains("ALT_RIGHT") || !layout.altGr)) continue;
+                        if (mark.equals(layout.text(position,shift,false,gr))) nativeKey = true;
+                    }
+                }
+            }
+            require(keys.contains(mark) != nativeKey, context + "missing or redundant " + mark);
+        }
+        // Literal text buttons have no Android key code. Count physical keys separately.
+        keys.removeIf(KeyLayout::literal);
         return keys;
     }
 
@@ -338,6 +371,27 @@ public final class KeyboardChecks implements KeyDispatcher.Target {
     private void shortcutsAndRaw() {
         KeyDispatcher k = new KeyDispatcher(this);
         k.remote = true;
+        k.press("SHIFT_LEFT", FI);
+        k.press("?", FI);
+        expect("?");
+        require(!k.armed(), "Literal punctuation left Shift armed");
+        k.beginModifier("ALT_RIGHT");
+        k.press("!", FI);
+        k.endModifier("ALT_RIGHT",false,false);
+        expect("!");
+        k.rawDown("W");
+        k.rawDown("?");
+        k.up("?");
+        require(k.active("W"), "Literal punctuation released a physical hold");
+        k.up("W");
+        expect("+W", "?", "-W");
+        k.press("CTRL_LEFT", FI);
+        k.press("1", FI);
+        expect("+CTRL_LEFT", "+1", "-1", "-CTRL_LEFT");
+        k.press("META_LEFT", FI);
+        k.press("SHIFT_LEFT", FI);
+        k.press("DPAD_LEFT", FI);
+        expect("+META_LEFT","+SHIFT_LEFT","+DPAD_LEFT","-DPAD_LEFT","-SHIFT_LEFT","-META_LEFT");
         k.press("ALT_RIGHT", US);
         label(k, "E", US, "e");
         k.press("E", US);

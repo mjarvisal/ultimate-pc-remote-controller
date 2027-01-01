@@ -26,7 +26,7 @@ public final class MainActivity extends Activity implements Link.Listener {
     private AlertDialog pairDialog;
     private static final int SCAN_PC = 101;
     private String scanned;
-    private boolean returnToMenu;
+    private boolean returnToMenu, autoResume=true;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -104,6 +104,7 @@ public final class MainActivity extends Activity implements Link.Listener {
         link.compensation(prefs.getBoolean("compensate", true));
         air.gain = prefs.getInt("gyro", 100) / 100f;
         air.point = prefs.getBoolean("point", true);
+        air.invertPortraitY = prefs.getBoolean("invertPortraitY", true);
         virtualEnabled = prefs.getBoolean("virtualPad", false);
         gyroProfile = GyroProfiles.load(prefs).active();
         gamepad.enabled = !virtualEnabled && prefs.getBoolean("gamepad", false);
@@ -261,6 +262,8 @@ public final class MainActivity extends Activity implements Link.Listener {
         super.onResume();
         foreground = true;
         getSystemService(InputManager.class).registerInputDeviceListener(gamepad, null);
+        if(autoResume && scanned==null && !returnToMenu) link.resumeLast();
+        autoResume=false;
         if (scanned != null) {
             String result = scanned;
             scanned = null;
@@ -278,6 +281,7 @@ public final class MainActivity extends Activity implements Link.Listener {
     }
 
     @Override protected void onPause() {
+        autoResume=link.connected();
         foreground = false;
         getSystemService(InputManager.class).unregisterInputDeviceListener(gamepad);
         releaseInputs();

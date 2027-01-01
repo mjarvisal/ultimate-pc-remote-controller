@@ -91,6 +91,10 @@ internal sealed partial class MainWindow : Form
         body.Controls.Add(Line("Pairing pauses desktop control and preview. Connected Xbox gamepads keep working."));
         body.Controls.Add(Row(Line("PC fingerprint", FontStyle.Bold), Fingerprint(host.Fingerprint)));
         body.Controls.Add(Row(qr, pair, waiting));
+        body.Controls.Add(Heading("Startup and recovery"));
+        body.Controls.Add(Row(login,hidden,restore));
+        body.Controls.Add(Row(recover,admin));
+        body.Controls.Add(Line("Settings apply on next launch. Close hides to tray. Use Exit in the tray to quit."));
         AddPeerControls(body);
 
         RefreshAddresses();
@@ -116,7 +120,7 @@ internal sealed partial class MainWindow : Form
             }
             ShowState();
         };
-        listen.Click += (_, _) => { if (running) Stop("Stopped."); else Start(); };
+        listen.Click += (_, _) => { pendingAddress=null; if (running) {wantListening=false; Stop("Stopped.");} else Start(); SaveConfig(); };
         qr.Click += (_, _) => BeginQrPairing();
         pair.Click += (_, _) => BeginPairing();
         tick.Tick += (_, _) => CountDown();
@@ -209,7 +213,7 @@ internal sealed partial class MainWindow : Form
             host.AllowPreview = preview.Checked;
             host.GamepadOutput = (GamepadMode)gamepad.SelectedIndex;
             host.Start(address.Text, (int)port.Value, bluetooth.Checked);
-            running = true;
+            wantListening = running = true;
             detail.Text = $"Listening on {address.Text}  ·  TCP {(int)port.Value}. Open pairing to add a controller.";
             ShowState();
         }
@@ -410,17 +414,22 @@ internal sealed partial class MainWindow : Form
     {
         if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.SessionLogoff
             or SessionSwitchReason.ConsoleDisconnect or SessionSwitchReason.RemoteDisconnect)
-            Post(() => Stop("Session changed. Start listening again when ready."));
+            Post(() => {retry.Stop(); Stop("Session changed. Start listening again when ready.");});
     }
 
     private void PowerChanged(object sender, PowerModeChangedEventArgs e)
     {
-        if (e.Mode == PowerModes.Suspend) Post(() => Stop("Stopped for sleep."));
+        if (e.Mode == PowerModes.Suspend) Post(() => {retry.Stop(); Stop("Stopped for sleep.");});
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        SaveConfig();
         closing = true;
+        retry.Dispose();
+        tray.Visible=false;
+        tray.ContextMenuStrip?.Dispose();
+        tray.Dispose();
         host.Status -= OnStatus;
         host.ConnectionChanged -= OnConnection;
         host.Pairing -= Ask;

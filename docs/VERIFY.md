@@ -19,7 +19,7 @@ The APKs are in android/app/build/outputs/apk/debug and android/standalone/build
 
 ### Keyboard view tests
 
-Build both debug APKs first. With JDK 17 or 21, the Android SDK, Bash, unzip, sha256sum and curl on Linux, run `android/keyboard/checks/robolectric/run.sh --fetch` once. The runner checks each pinned dependency before use. Omit `--fetch` to run offline from the same cache. It uses the two APK resource tables with the current Java sources. Android 14 and 15 are simulated. Some runs using the bundled app theme logged a zero resource ID warning. All eleven tests passed for each APK. Actual touch handling, locale fonts and keyboard behavior on a phone and Windows still require device verification.
+Build both debug APKs first. With JDK 17 or 21, the Android SDK, Bash, unzip, sha256sum and curl on Linux, run `android/keyboard/checks/robolectric/run.sh --fetch` once. The runner checks each pinned dependency before use. Omit `--fetch` to run offline from the same cache. It uses the two APK resource tables with the current Java sources. Android 14 and 15 are simulated. Some runs using the bundled app theme logged a zero resource ID warning. All 14 tests passed for each dev.10 APK. Actual touch handling, locale fonts and keyboard behavior on a phone and Windows still require device verification.
 
 ### Controller view tests
 
@@ -33,6 +33,24 @@ With .NET 10 SDK installed, publish from the source root. Keep the two outputs i
 dotnet publish windows/Desktop/UltimateRemote.csproj -c Release -r win-x64 --self-contained true -o out/Desktop
 dotnet publish windows/Service/UltimateRemoteRelay.csproj -c Release -r win-x64 --self-contained true -o out/Service
 ```
+
+## Dev.11 verification
+
+The Windows desktop host and Android controller are dev.11. The standalone keyboard stays at dev.10. The controller and standalone APKs built from the merged source matched the contents of the corresponding release APKs. The Android Java suites, including the three-attempt retry policy, passed alongside 36 controller UI tests and 14 keyboard UI tests per package.
+
+Both Windows x64 projects built and published with .NET 10.0.405. The desktop and relay tests, QR decoder checks and Java/.NET transport tests passed for direct and relayed connections. Cross-building on Linux does not exercise a Windows desktop session.
+
+On Windows, verify sign-in startup, tray controls, saved interface restoration, recovery and UAC behavior. On Android, switch between paired servers, reopen the app, check the last successful endpoint and cancel a retry sequence. With the server offline, check that automatic attempts stop after three. Pairing should still require manual initiation.
+
+## Dev.10 verification
+
+The Android controller and standalone keyboard use version code 10. The Windows host stays at dev.7. Neither Android permissions nor the wire format changed.
+
+The keyboard suite passed 243,595 checks across 140 profiles, plus the composition, preference, Hangul, kana and Pinyin suites. Layout tests cover the row above the letters, 5+5 digit split, modifier availability, duplicate keys and access to both punctuation marks on each page. The 14 keyboard UI tests per package include actual EditText commits for Finnish, French, Japanese and Polish, plus the earlier haptic and navigation tests. Images in the typing guide show simulated Android 15 keyboard views.
+
+All 36 controller UI tests passed. Simulated game rotation vector, rotation vector and gyroscope samples verified the sign of the outgoing vertical movement, identical horizontal deltas, unchanged landscape deltas, a fresh origin on orientation changes and the opt-out. The controller motion and mapping checks also passed.
+
+For the hardware check, unfold the Fold8, hold the air mouse button in portrait, tip the top edge up, then down and check that the pointer follows. Repeat in landscape, test left and right, then try the cover display. Check both pointing and tilt. For typing, try Finnish Shift+1, AltGr+2 and the Compact and Split question mark. Check the physical keyboard strip and bottom navigation keys in both orientations. Sensor feel and Samsung's system overlays still require physical testing.
 
 ## Dev.9 verification
 

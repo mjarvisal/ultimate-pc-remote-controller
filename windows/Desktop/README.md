@@ -1,6 +1,6 @@
 # Windows desktop agent
 
-The interactive agent runs at normal user privilege in the signed-in desktop session. Start it manually on Windows 11 build 22621 or later. This build targets x64.
+The interactive agent runs as a standard user by default in the signed-in desktop session. Start it manually the first time on Windows 11 build 22621 or later. This build targets x64.
 
 ## First connection
 
@@ -12,6 +12,12 @@ The interactive agent runs at normal user privilege in the signed-in desktop ses
 
 A paired controller can operate the current desktop. Only pair devices you control. Keep the phone locked when you leave it unattended. Screen sharing and automatic keyboard hints are off by default. Local settings apply to all accepted clients while the listener is running.
 
+## Startup and tray
+
+After starting the listener, select **Start with Windows** and optionally **Start minimized to tray**. Leave **Restore previous configuration** checked to resume the listener at sign-in. **Stop listening** before exiting if you prefer the next launch to start idle. Pairing requires an explicit action.
+
+Closing the window keeps the agent running in the tray. Double-click its icon to reopen the window or right-click and choose **Exit** to stop the process. See the [startup guide](../../README.md#startup-and-reconnect-in-dev11) for crash recovery and administrator mode.
+
 ## Desktop priority
 
 Pair up to four connected phones. Select a phone, set **Desktop priority (0–100)** and click **Apply priority**. Higher values win immediately. Ties favor the earliest active connection. The priority is saved against the full public-key fingerprint. Existing approvals begin at 0. Revoking removes the priority and disconnects only that phone.
@@ -22,7 +28,7 @@ Pair up to four connected phones. Select a phone, set **Desktop priority (0–10
 
 ## Windows behavior
 
-- Mouse, key events and committed Unicode use [SendInput](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-sendinput). Windows privilege isolation limits input to eligible applications. Applications that read hardware events directly may ignore synthetic input. The agent does not elevate or switch to UAC, sign-in or other secure desktops.
+- Mouse, key events and committed Unicode use [SendInput](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-sendinput). Windows privilege isolation limits input to eligible applications. Applications that read hardware events directly may ignore synthetic input. Enabling **Run as administrator (UAC)** requests elevation at the next launch. The agent cannot switch to UAC, sign-in or other secure desktops.
 - Choose the Windows primary display or pin a specific physical or virtual monitor. The app maps absolute coordinates to the selected display, including negative desktop origins. Removing a pinned monitor suspends preview. Display changes invalidate active absolute touch contacts. Held keys and relative input keep their existing connection.
 - Windows Graphics Capture uses a D3D11 frame pool, GPU cropping and Direct2D downscaling. GDI serves as fallback. Check **GDI compatibility** while sharing to bypass Windows Graphics Capture and use JPEG up to 15 fps. This changes only the preview backend. By default the preview uses JPEG. Turn on **Allow hardware video** to permit Media Foundation hardware H.264 or HEVC when Android requests it. For details see [drawing and coexistence](../../docs/DRAWING.md).
 - [Touchscreen injection](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-injecttouchinput) supports ten contacts, including pressure values when Android exposes them. It emits touch contacts. Apps restricted to active-pen events may require a separate pen backend.

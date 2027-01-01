@@ -6,6 +6,7 @@ import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 import static org.robolectric.util.ReflectionHelpers.*;
 
+import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
@@ -278,6 +279,77 @@ public class OverlayTest {
 
     private Sensor orientation;
     private long motionTime = 1_000_000_000L;
+
+    private void airSample(Sensor sensor, boolean moved) {
+        var e = org.robolectric.shadows.ShadowSensorManager.createSensorEvent(4);
+        e.sensor = sensor;
+        e.timestamp = motionTime += 20_000_000L;
+        if (sensor.getType() == Sensor.TYPE_GYROSCOPE) {
+            e.values[0] = -1;
+            e.values[1] = 2;
+        } else {
+            // A diagonal excursion which previously sent positive X and Y.
+            e.values[0] = moved ? -.04f : 0;
+            e.values[2] = moved ? -.06f : 0;
+            e.values[3] = (float)Math.sqrt(1 - e.values[0]*e.values[0] - e.values[2]*e.values[2]);
+        }
+        activity.air.onSensorChanged(e);
+    }
+
+    private void checkAirPitch(int type) throws Exception {
+        var sensor = ShadowSensor.newInstance(type);
+        shadowOf(activity.getSystemService(SensorManager.class)).addSensor(sensor);
+        var config = root.getResources().getConfiguration();
+        int original = config.orientation;
+        try {
+            assertTrue(activity.air.start());
+            assertTrue(activity.air.invertPortraitY);
+            int x = 0, y = 0;
+            // Keep the sensor rotation constant to model a change in display
+            // shape while the button stays held. Every switch must re-anchor.
+            for (int i=0; i<4; i++) {
+                config.orientation = i % 2 == 0 ? Configuration.ORIENTATION_LANDSCAPE
+                        : Configuration.ORIENTATION_PORTRAIT;
+                if (i == 3) {
+                    activity.prefs.edit().putBoolean("invertPortraitY",false).apply();
+                    activity.applyOptions();
+                    assertFalse(activity.air.invertPortraitY);
+                    activity.air.stop();
+                    assertTrue(activity.air.start());
+                }
+                airSample(sensor,false);
+                activity.link.reset();
+                next(7); // first sample must not generate a jump
+                airSample(sensor,true);
+                activity.link.reset();
+                var motion = ByteBuffer.wrap(next(2));
+                next(7);
+                if (i == 0) {
+                    x = motion.getInt(0);
+                    y = motion.getInt(4);
+                    assertTrue(x > 0 && y > 0);
+                }
+                assertEquals(x,motion.getInt(0));
+                assertEquals(i == 1 ? -y : y,motion.getInt(4));
+                assertTrue(frames.isEmpty());
+            }
+        } finally {
+            activity.air.stop();
+            config.orientation = original;
+        }
+    }
+
+    @Test public void portraitAirMouseChangesOnlyPitch() throws Exception {
+        checkAirPitch(Sensor.TYPE_GAME_ROTATION_VECTOR);
+    }
+
+    @Test public void portraitAirMouseSupportsRotationVector() throws Exception {
+        checkAirPitch(Sensor.TYPE_ROTATION_VECTOR);
+    }
+
+    @Test public void portraitAirMouseSupportsGyroFallback() throws Exception {
+        checkAirPitch(Sensor.TYPE_GYROSCOPE);
+    }
 
     private void profile(String id) {
         orientation = ShadowSensor.newInstance(Sensor.TYPE_GAME_ROTATION_VECTOR);
