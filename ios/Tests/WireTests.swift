@@ -16,6 +16,12 @@ final class WireTests: XCTestCase {
         XCTAssertTrue(Board.all.contains { $0[0] == "fi" })
         XCTAssertTrue(Board.rows.flatMap { $0 }.contains(269))
     }
+    func testWindowsReadyPacket() {
+        let d = Data([85,82,1,128,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,0,0,0,0,0,0,0,1,0,0,0,0,0,0,3,232,78,235,144,172])
+        XCTAssertTrue(Wire(session:Data(1...16)).valid(d,1))
+        XCTAssertFalse(Wire(session:Data(0...15)).valid(d,1))
+        XCTAssertFalse(Wire(session:Data(1...16)).valid(Data(d.prefix(39)),1))
+    }
     func testFrame() {
         XCTAssertEqual(Data("123456789".utf8).crc,0xcbf43926)
         let w = Wire(session:Data(1...16))

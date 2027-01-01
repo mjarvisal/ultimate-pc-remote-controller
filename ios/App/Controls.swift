@@ -155,7 +155,8 @@ struct Settings: View {
 struct VirtualPad: View {
     let game: Game
     let size: CGFloat
-    @State var left = CGSize.zero, right = CGSize.zero
+    @State var left = CGSize.zero
+    @State var right = CGSize.zero
     func button(_ label: String,_ bit: Int) -> some View {
         Text(label).font(.caption.bold()).frame(width:size,height:size)
             .background(.teal.opacity(0.55),in:Circle())

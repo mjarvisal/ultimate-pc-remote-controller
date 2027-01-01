@@ -5,7 +5,9 @@ import Foundation
 final class Channel {
     let wire: Wire
     let socket: NWConnection
-    var peer = Data()
+    private final class VerifiedPeer { var pin = Data() }
+    private let verified = VerifiedPeer()
+    var peer: Data { verified.pin }
     var status: (UInt8)->Void = { _ in }
     var received: (UInt8,Data)->Void = { _,_ in }
     var failed: (String)->Void = { _ in }
@@ -25,14 +27,15 @@ final class Channel {
         sec_protocol_options_set_min_tls_protocol_version(opts,.TLSv13)
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
-        socket = NWConnection(host:NWEndpoint.Host(host),port:p,using:NWParameters(tls:tls,tcp:tcp))
-        sec_protocol_options_set_verify_block(opts,{ [weak self] _,trust,finish in
+        let peerState = verified
+        sec_protocol_options_set_verify_block(opts,{ _,trust,finish in
             let chain = SecTrustCopyCertificateChain(sec_trust_copy_ref(trust).takeRetainedValue()) as? [SecCertificate]
-            guard let self, let leaf = chain?.first, let pin = try? Credentials.pin(leaf),
+            guard let leaf = chain?.first, let pin = try? Credentials.pin(leaf),
                   expected == nil || pin == expected else { finish(false); return }
-            self.peer = pin
+            peerState.pin = pin
             finish(true)
         },.main)
+        socket = NWConnection(host:NWEndpoint.Host(host),port:p,using:NWParameters(tls:tls,tcp:tcp))
     }
     func start() {
         socket.stateUpdateHandler = { [weak self] state in
