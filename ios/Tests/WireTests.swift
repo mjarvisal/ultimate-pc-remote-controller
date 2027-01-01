@@ -11,6 +11,11 @@ final class WireTests: XCTestCase {
         XCTAssertEqual(r.bytes.number(4,4),UInt64(Float(-1).bitPattern))
         XCTAssertEqual(r.bytes.number(20,4),0)
     }
+    func testKeyboardTables() {
+        XCTAssertEqual(Board.all.count,140)
+        XCTAssertTrue(Board.all.contains { $0[0] == "fi" })
+        XCTAssertTrue(Board.rows.flatMap { $0 }.contains(269))
+    }
     func testFrame() {
         XCTAssertEqual(Data("123456789".utf8).crc,0xcbf43926)
         let w = Wire(session:Data(1...16))

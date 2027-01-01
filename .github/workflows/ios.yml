@@ -18,6 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           brew install xcodegen
+          python3 layouts.py
           xcodegen generate
           xcodebuild -version
       - name: Simulator tests

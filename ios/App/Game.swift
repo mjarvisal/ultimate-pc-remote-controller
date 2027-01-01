@@ -46,6 +46,7 @@ final class Game {
     init(_ owner: Remote) { r = owner }
     func clear() { base = Report(); sent = Report(); air = false; held = false; neutral = nil }
     func start() {
+        tick?.invalidate()
         motion.deviceMotionUpdateInterval = 1/100
         motion.startDeviceMotionUpdates()
         tick = Timer(timeInterval:1/90,repeats:true) { [weak self] _ in self?.update() }
