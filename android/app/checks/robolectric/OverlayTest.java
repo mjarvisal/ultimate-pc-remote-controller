@@ -29,6 +29,8 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowBuild;
+import org.robolectric.shadows.ShadowDisplayManager;
 import org.robolectric.shadows.ShadowSensor;
 
 /** Exercise Android's child dispatch and pointer splitting through to encoded outbound reports. */
@@ -284,16 +286,33 @@ public class OverlayTest {
         var e = org.robolectric.shadows.ShadowSensorManager.createSensorEvent(4);
         e.sensor = sensor;
         e.timestamp = motionTime += 20_000_000L;
+        // Express the same rightward and downward excursion in the sensor
+        // frame for each rotation. (rx, ry) is the screen's right edge.
+        int rotation = root.getDisplay().getRotation();
+        int rx = rotation == 0 ? 1 : rotation == 2 ? -1 : 0;
+        int ry = rotation == 1 ? 1 : rotation == 3 ? -1 : 0;
         if (sensor.getType() == Sensor.TYPE_GYROSCOPE) {
-            e.values[0] = -1;
-            e.values[1] = 2;
+            e.values[0] = -rx - 2*ry;
+            e.values[1] = -ry + 2*rx;
         } else {
-            // A diagonal excursion which previously sent positive X and Y.
-            e.values[0] = moved ? -.04f : 0;
+            e.values[0] = moved ? -.04f*rx : 0;
+            e.values[1] = moved ? -.04f*ry : 0;
             e.values[2] = moved ? -.06f : 0;
-            e.values[3] = (float)Math.sqrt(1 - e.values[0]*e.values[0] - e.values[2]*e.values[2]);
+            e.values[3] = moved ? (float)Math.sqrt(1 - .04f*.04f - .06f*.06f) : 1;
         }
         activity.air.onSensorChanged(e);
+    }
+
+    private ByteBuffer airMotionAfterAnchor(Sensor sensor) throws Exception {
+        airSample(sensor,false);
+        activity.link.reset();
+        next(7); // The first sample must not generate a jump.
+        airSample(sensor,true);
+        activity.link.reset();
+        ByteBuffer motion = ByteBuffer.wrap(next(2));
+        next(7);
+        assertTrue(frames.isEmpty());
+        return motion;
     }
 
     private void checkAirPitch(int type) throws Exception {
@@ -317,13 +336,7 @@ public class OverlayTest {
                     activity.air.stop();
                     assertTrue(activity.air.start());
                 }
-                airSample(sensor,false);
-                activity.link.reset();
-                next(7); // first sample must not generate a jump
-                airSample(sensor,true);
-                activity.link.reset();
-                var motion = ByteBuffer.wrap(next(2));
-                next(7);
+                var motion = airMotionAfterAnchor(sensor);
                 if (i == 0) {
                     x = motion.getInt(0);
                     y = motion.getInt(4);
@@ -331,7 +344,6 @@ public class OverlayTest {
                 }
                 assertEquals(x,motion.getInt(0));
                 assertEquals(i == 1 ? -y : y,motion.getInt(4));
-                assertTrue(frames.isEmpty());
             }
         } finally {
             activity.air.stop();
@@ -349,6 +361,74 @@ public class OverlayTest {
 
     @Test public void portraitAirMouseSupportsGyroFallback() throws Exception {
         checkAirPitch(Sensor.TYPE_GYROSCOPE);
+    }
+
+    private void foldScreen(boolean cover, int rotation) {
+        // Keep the display ID and the narrow activity bounds constant. Only
+        // the physical mode can distinguish the cover from the inner panel.
+        var display = root.getDisplay();
+        var mode = ShadowDisplayManager.ModeBuilder.modeBuilder(display.getMode().getModeId())
+                .setWidth(cover ? 1080 : 1968).setHeight(2200).setRefreshRate(60f).build();
+        ShadowDisplayManager.setSupportedModes(display.getDisplayId(),mode);
+        shadowOf(display).setRotation(rotation);
+        root.getResources().getConfiguration().orientation = (rotation & 1) != 0
+                ? Configuration.ORIENTATION_LANDSCAPE : Configuration.ORIENTATION_PORTRAIT;
+    }
+
+    private void assertFoldMotion(Sensor sensor, boolean cover, int rotation, int x, int y)
+            throws Exception {
+        foldScreen(cover,rotation);
+        var motion = airMotionAfterAnchor(sensor);
+        String context = (cover ? "cover" : "inner") + " at " + rotation*90;
+        assertEquals(context + " horizontal",x,motion.getInt(0));
+        assertEquals(context + " vertical",y,motion.getInt(4));
+    }
+
+    private void checkFoldPitch(int type) throws Exception {
+        ShadowBuild.setManufacturer("samsung");
+        ShadowBuild.setModel("SM-F971B");
+        Sensor sensor = ShadowSensor.newInstance(type);
+        shadowOf(activity.getSystemService(SensorManager.class)).addSensor(sensor);
+        foldScreen(false,1);
+        assertTrue(activity.air.start());
+        try {
+            var innerLandscape = airMotionAfterAnchor(sensor);
+            int x = innerLandscape.getInt(0), y = innerLandscape.getInt(4);
+            assertTrue(x > 0 && y > 0);
+            assertFoldMotion(sensor,true,1,x,-y);
+            assertFoldMotion(sensor,true,3,x,-y);
+            assertFoldMotion(sensor,false,3,x,y);
+            assertFoldMotion(sensor,false,2,x,-y);
+            assertFoldMotion(sensor,true,2,x,y);
+            assertFoldMotion(sensor,true,0,x,y);
+            assertFoldMotion(sensor,false,0,x,-y);
+
+            // Both portrait modes now share a polarity. Folding still needs a
+            // fresh anchor, and the override must leave inner landscape alone.
+            activity.prefs.edit().putBoolean("invertCoverPortraitY",true).apply();
+            activity.applyOptions();
+            assertFoldMotion(sensor,true,0,x,-y);
+            assertFoldMotion(sensor,false,1,x,y);
+            activity.prefs.edit().putBoolean("invertCoverLandscapeY",false)
+                    .putBoolean("invertLandscapeY",true).apply();
+            activity.applyOptions();
+            assertFoldMotion(sensor,true,1,x,y);
+            assertFoldMotion(sensor,false,1,x,-y);
+        } finally {
+            activity.air.stop();
+        }
+    }
+
+    @Test public void foldCoverPitchWithGameRotationVector() throws Exception {
+        checkFoldPitch(Sensor.TYPE_GAME_ROTATION_VECTOR);
+    }
+
+    @Test public void foldCoverPitchWithRotationVector() throws Exception {
+        checkFoldPitch(Sensor.TYPE_ROTATION_VECTOR);
+    }
+
+    @Test public void foldCoverPitchWithGyroFallback() throws Exception {
+        checkFoldPitch(Sensor.TYPE_GYROSCOPE);
     }
 
     private void profile(String id) {

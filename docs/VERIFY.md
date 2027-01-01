@@ -34,6 +34,14 @@ dotnet publish windows/Desktop/UltimateRemote.csproj -c Release -r win-x64 --sel
 dotnet publish windows/Service/UltimateRemoteRelay.csproj -c Release -r win-x64 --self-contained true -o out/Service
 ```
 
+## Dev.12 verification
+
+Only the Android controller changes in this release. The app and keyboard Java checks passed, along with 41 controller UI tests and 14 keyboard UI tests in each app. The three new sensor tests reproduced the previous cover screen behavior on dev.11 and passed with dev.12.
+
+The tests simulate an SM-F971B using two physical screen modes with the same display ID. They check all four rotations with the game rotation vector, rotation vector and gyroscope. Outgoing mouse packets verify that only the vertical direction changes on the cover. The first sample after changing screens establishes a new reference even if both screens use the same direction. Two settings tests cover saved overrides, migration of the existing portrait choice and ordinary phone defaults.
+
+For a physical check, try both screens in portrait and both landscape directions. Hold the pointer button and tip the phone's top edge up and down, then left and right. Repeat with **Aim with the phone’s top edge** off. Check that changing one direction switch leaves the other three unchanged. The simulations cannot verify the display mode reported by One UI or sensor alignment on physical hardware.
+
 ## Dev.11 verification
 
 The Windows desktop host and Android controller are dev.11. The standalone keyboard stays at dev.10. The controller and standalone APKs built from the merged source matched the contents of the corresponding release APKs. The Android Java suites, including the three-attempt retry policy, passed alongside 36 controller UI tests and 14 keyboard UI tests per package.

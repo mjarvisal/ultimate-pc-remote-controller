@@ -1,8 +1,14 @@
 # Ultimate PC Remote
 
-**Windows 0.1.0-dev.11 · Android controller 0.1.0-dev.11 · Standalone keyboard dev.10 · Engineering preview · 1 January 2027**
+**Windows 0.1.0-dev.11 · Android controller 0.1.0-dev.12 · Standalone keyboard dev.10 · Engineering preview · 1 January 2027**
 
 Use an Android phone as a touchpad, air mouse, keyboard and zoomable touch surface for a signed-in Windows desktop. Start with one private network connection and a blank document on the PC. This development build has passed portable tests. Android UI, Windows APIs and physical radios still require device testing.
+
+## Galaxy Fold air mouse in dev.12
+
+Install the **Android controller dev.12** APK over dev.11. Keep the existing Windows host, keyboard and pairings. On a Galaxy Fold, this update reverses vertical movement on the cover screen in both portrait and landscape compared with the dev.11 defaults. The unfolded screen keeps its previous behavior.
+
+Hold the air mouse button and lift the top edge of the phone. If the pointer moves down, open **Menu → Touchpad and air mouse → Invert vertical air mouse** and change just the switch for the screen and orientation in use. See [air mouse settings](android/app/README.md#air-mouse-direction) for the four defaults and how the controller identifies the cover.
 
 ## Startup and reconnect in dev.11
 
@@ -17,8 +23,6 @@ Closing or minimizing the Windows window hides it. Double-click the tray icon to
 ## Air mouse and keyboard in dev.10
 
 If your selected keyboard is **PC Keyboard · Remote**, install the updated **Ultimate Remote** APK over the previous version. The standalone **PC Keyboard** APK is only for a separate installation. The keyboard and air mouse updates also work with the Windows dev.7 host and existing pairings.
-
-**Portrait air mouse** reverses vertical movement by default to match the reported Fold8 behavior. Pointing the top edge up should move the cursor up. Landscape, left and right movement, and gamepad gyro mappings stay unchanged. To restore the earlier direction, switch off **Menu → Touchpad and air mouse → Invert vertical air mouse in portrait**.
 
 **Compact, Split and PC** show a number row directly above the letters. Shift and AltGr follow the selected language. On Finnish, Shift+1 gives `!` and AltGr+2 gives `@`. If the visible keys cannot type `?` or `!` with any of the available character modifiers, a dedicated key appears beside Space. Hold a key with a small digit to enter that digit in text mode. See the [keyboard guide](android/keyboard/README.md#numbers-and-punctuation).
 
@@ -39,7 +43,7 @@ Only pair trusted phones. Any paired phone can become the desktop owner when hig
 
 See [gamepad setup and tests](windows/Package/README.md) for controller mapping, driver details and limitations.
 
-## Android controller dev.11
+## Android controller dev.12
 
 **To drive**, select Touchpad and enable **Virtual gamepad on touchpad**. Open **Gyro profiles → Steering wheel → Apply**. Hold the phone in landscape and tap **ZERO**. Rotate it like a steering wheel. Touch and tilt add together. Choose **Steering wheel + pedals** to also control the triggers with pitch. All players can use motion on their own Xbox controller. Gyro mouse follows desktop priority.
 
@@ -47,7 +51,7 @@ See [motion profiles and editor](docs/GYRO.md) for all eight presets, exact sens
 
 ![Android gamepad with steering and throttle](docs/screens/steering.png)
 
-Update the Android controller over dev.4 through dev.10 using the matching test certificate. Start listening in the Windows desktop app and choose **Connect** on Android.
+Update the Android controller over dev.4 through dev.11 using the matching test certificate. Start listening in the Windows desktop app and choose **Connect** on Android.
 
 | To try | Settings and behavior |
 | --- | --- |

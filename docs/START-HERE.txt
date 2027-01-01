@@ -1,13 +1,15 @@
-ULTIMATE PC REMOTE     Windows 0.1.0-dev.11 / Android controller dev.11
+ULTIMATE PC REMOTE     Windows 0.1.0-dev.11 / Android controller dev.12
 
 UPDATING FROM A PREVIOUS TEST
-Install Android controller dev.11 over dev.4 through dev.10. If Android
+Install Android controller dev.12 over dev.4 through dev.11. If Android
 shows PC Keyboard · Remote, the controller includes the keyboard.
 Only install PC Keyboard dev.10 separately for the standalone keyboard.
 
-In portrait, pointing the top edge up should move the cursor up. Restore
-the earlier direction by turning off Invert vertical air mouse in portrait
-under Menu > Touchpad and air mouse. Landscape stays as before.
+Galaxy Fold users can update just the controller. The cover screen now
+reverses up/down movement in portrait and landscape compared with the
+dev.11 defaults. The inner screen keeps its prior behavior. If lifting the
+phone's top edge moves the cursor down, change the matching switch under
+Menu > Touchpad and air mouse > Invert vertical air mouse.
 
 Compact, Split and PC show the number row above the letters. Try Shift+1
 for ! on US and Finnish, and AltGr+2 for @ on Finnish. Look beside Space

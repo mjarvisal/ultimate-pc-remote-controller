@@ -105,6 +105,9 @@ public final class MainActivity extends Activity implements Link.Listener {
         air.gain = prefs.getInt("gyro", 100) / 100f;
         air.point = prefs.getBoolean("point", true);
         air.invertPortraitY = prefs.getBoolean("invertPortraitY", true);
+        air.invertLandscapeY = prefs.getBoolean("invertLandscapeY", false);
+        air.invertCoverPortraitY = prefs.getBoolean("invertCoverPortraitY", false);
+        air.invertCoverLandscapeY = prefs.getBoolean("invertCoverLandscapeY", true);
         virtualEnabled = prefs.getBoolean("virtualPad", false);
         gyroProfile = GyroProfiles.load(prefs).active();
         gamepad.enabled = !virtualEnabled && prefs.getBoolean("gamepad", false);

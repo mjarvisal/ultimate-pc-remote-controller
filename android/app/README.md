@@ -21,7 +21,18 @@ Open the menu and scroll to **Sensitivity**. Use **Touchpad pointer**, **Air mou
 
 The thumb target grows from 54 to 108 dp where space permits. With **Aim with the phone’s top edge** on, the initial direction of the centre of the visible top edge sets the origin. Android fused orientation defines a ray through that edge. The controller projects changes onto a plane perpendicular to the initial direction. Rotating around that ray leaves the cursor still. The phone measures angles only. Sliding the entire phone sideways without pivoting it cannot move the cursor. Sensitivity, OS acceleration and optional pointer compensation affect cursor travel. Re-grip to re-centre. Turning this option off or lacking a rotation vector selects gyro tilt with the horizontal polarity reversed from dev.5.
 
-**Menu → Touchpad and air mouse → Invert vertical air mouse in portrait** is on by default for new installs and upgrades. It reverses the vertical direction in portrait for both pointing and gyro tilt. The controller checks Android’s active display orientation, including when a fold changes the display shape. Switching direction resets the reference before movement resumes. Turn the option off if portrait pitch already tracked your motion correctly. Horizontal movement, landscape, touchpad gestures and gamepad gyro profiles retain their previous directions.
+### Air mouse direction
+
+On the Galaxy Fold, open **Menu → Touchpad and air mouse → Invert vertical air mouse**. Each switch reverses only the up/down movement for that screen and orientation. If raising the phone's top edge moves the cursor down, change that one switch. The setting applies to both aiming and tilt. Horizontal movement, touchpad gestures and gamepad gyro profiles are independent.
+
+| Screen | Portrait inversion | Landscape inversion |
+| --- | --- | --- |
+| Cover | Off | On |
+| Inner | On, or the previous portrait preference | Off |
+
+The controller identifies Samsung Fold models by the `SM-F9` model prefix. On the built-in display it treats an active physical mode with a long-to-short edge ratio of at least 1.6 as the cover. This uses the panel dimensions so opening the keyboard or narrowing the app window alone cannot select the cover. Changing screen or orientation while aiming sets a fresh reference at the current cursor position.
+
+Other phones retain the previous vertical direction in both orientations. Their portrait and landscape switches are separate.
 
 ## Controls
 

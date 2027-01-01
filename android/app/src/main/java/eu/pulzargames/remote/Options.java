@@ -135,7 +135,18 @@ final class Options {
         toggle("Left-handed thumb control", "left", false);
         toggle("Aim with the phone’s top edge", "point", true);
         note("Hold the pointer button and point the top edge toward the screen. Release and hold again to re-centre. Turn off to steer by tilting instead.");
-        toggle("Invert vertical air mouse in portrait", "invertPortraitY", true);
+        if (AirMouse.isGalaxyFold()) {
+            heading("Invert vertical air mouse");
+            note("If raising the top edge moves the cursor down, change the switch for that screen and orientation.");
+            toggle("Cover screen · portrait", "invertCoverPortraitY", false);
+            toggle("Cover screen · landscape", "invertCoverLandscapeY", true);
+            toggle("Inner screen · portrait", "invertPortraitY", true);
+            toggle("Inner screen · landscape", "invertLandscapeY", false);
+            heading("Pointer and gestures");
+        } else {
+            toggle("Invert vertical air mouse in portrait", "invertPortraitY", true);
+            toggle("Invert vertical air mouse in landscape", "invertLandscapeY", false);
+        }
         toggle("Compensate for pointer latency", "compensate", true);
         note("Adds a small lead to steady mouse movements on slower connections. Turn off for precise positioning.");
         toggle("Windows Precision Touchpad", "precision", false);

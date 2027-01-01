@@ -8,6 +8,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.SeekBar;
 import android.widget.Spinner;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import org.junit.After;
@@ -19,6 +20,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowBuild;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -89,6 +91,42 @@ public class GyroEditorTest {
 
     private Button button(String text) {
         return (Button)find(root(sheet),v -> v instanceof Button b && text.contentEquals(b.getText()));
+    }
+
+    @Test public void foldDirectionsPersistIndependentlyAndKeepTheOldPortraitChoice() {
+        editor.dismiss();
+        ShadowBuild.setModel("SM-F971B");
+        a.prefs.edit().putBoolean("invertPortraitY",false).apply();
+        a.options.show();
+        sheet = latest();
+        assertFalse(((Switch)button("Inner screen · portrait")).isChecked());
+        assertFalse(((Switch)button("Inner screen · landscape")).isChecked());
+        assertFalse(((Switch)button("Cover screen · portrait")).isChecked());
+        assertTrue(((Switch)button("Cover screen · landscape")).isChecked());
+        click("Cover screen · portrait");
+        click("Inner screen · landscape");
+        a.options.dismiss();
+        idle();
+        assertTrue(a.air.invertCoverPortraitY);
+        assertTrue(a.air.invertCoverLandscapeY);
+        assertFalse(a.air.invertPortraitY);
+        assertTrue(a.air.invertLandscapeY);
+        a.options.show();
+        sheet = latest();
+        assertTrue(((Switch)button("Cover screen · portrait")).isChecked());
+        assertTrue(((Switch)button("Inner screen · landscape")).isChecked());
+        a.options.dismiss();
+    }
+
+    @Test public void ordinaryPhoneKeepsItsDefaultDirections() {
+        editor.dismiss();
+        ShadowBuild.setModel("SM-S938B");
+        a.options.show();
+        sheet = latest();
+        assertNull(button("Cover screen · portrait"));
+        assertTrue(((Switch)button("Invert vertical air mouse in portrait")).isChecked());
+        assertFalse(((Switch)button("Invert vertical air mouse in landscape")).isChecked());
+        a.options.dismiss();
     }
 
     private void click(String text) {
