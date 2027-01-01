@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../windows/Service/TcpRelay.cs" Link="TcpRelay.cs"/>
+    <Compile Include="../../windows/Service/RelayOptions.cs" Link="RelayOptions.cs"/>
+    <Compile Include="../../windows/Desktop/Wire.cs" Link="Wire.cs"/>
+    <Compile Include="../../windows/Desktop/Host.Media.cs" Link="Host.Media.cs"/>
+    <Compile Include="../../windows/Desktop/PreviewProtocol.cs" Link="PreviewProtocol.cs"/>
+    <Compile Include="../../windows/Desktop/GamepadMode.cs" Link="GamepadMode.cs"/>
+    <Compile Include="../../windows/Desktop/Host.cs" Link="Host.cs"/>
+    <Compile Include="../../windows/Desktop/QrInvite.cs" Link="QrInvite.cs"/>
+    <PackageReference Include="QRCoder" Version="1.10.0"/>
+  </ItemGroup>
+</Project>

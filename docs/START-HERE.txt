@@ -1,0 +1,121 @@
+ULTIMATE PC REMOTE     Windows 0.1.0-dev.7 / Android controller dev.9
+
+UPDATING FROM A PREVIOUS TEST
+Install Android controller dev.9 over dev.4 through dev.8. If Android
+shows PC Keyboard · Remote, the controller update includes haptics.
+Only install PC Keyboard dev.9 separately for the standalone keyboard.
+Vibrate on keypress starts on. To switch it off, open Menu > Set up
+the included PC keyboard, or open PC Keyboard for a standalone install.
+Hold a key to repeat it. Only the initial press requests a vibration.
+Android system settings can silence keyboard feedback.
+
+Keep your navigation controls enabled. The last row automatically moves
+above the space Android reports for keyboard and navigation buttons.
+
+Keep Windows dev.7. No desktop update is needed for this keyboard update.
+If updating from an earlier Windows version, close the previous host and
+extract the dev.7 ZIP into a fresh folder. Open Desktop\UltimateRemote.exe
+under the same Windows account. Start listening and tap Connect on Android.
+Updating from an Android controller older than dev.4 requires uninstalling
+the old controller, revoking its entry on Windows and pairing again.
+
+MULTIPLE PHONES AND XBOX GAMEPADS
+1. Use the same Windows installation that runs the games. In a Hyper-V
+   setup this can be the guest. Keep the existing ViGEmBus driver if
+   installed. No driver is included or automatically installed.
+2. Open Desktop\UltimateRemote.exe. Set Gamepad output to Xbox 360
+   (ViGEmBus) before choosing Start listening. Xbox mode never falls
+   back to keyboard mapping. Check Paired devices for driver status.
+3. Connect up to four trusted phones. Pair each new phone separately.
+   On each phone select Touchpad and enable Virtual gamepad on touchpad.
+4. Select a phone under Paired devices. Set Desktop priority from 0 to
+   100 and click Apply priority. Highest wins. Ties favor first arrival.
+   Only the Owner gets mouse, gyro mouse, keyboard, touch, drawing and preview.
+   Standby phones can play with their individual Xbox controllers.
+   All paired phones can inherit ownership if higher priorities leave.
+5. Press Win+R and run joy.cpl. Check each controller before opening
+   the game. Physical and streaming controllers use the same four XInput
+   slots. Windows and games determine player order independently.
+   See windows/Package/README.md for driver and testing details.
+
+GAMEPAD GYRO ON ANDROID DEV.7 AND LATER
+1. Select Touchpad and turn on Virtual gamepad on touchpad.
+2. Open Gyro profiles > Steering wheel > Apply. Hold the phone in
+   landscape. You can enable Lock orientation for gamepad gyro.
+3. Close the menu and tap ZERO at your preferred centre position.
+   Roll clockwise to steer right. Your thumb adds steering independently.
+4. Try Steering wheel + pedals for motion-controlled triggers. To change
+   a preset, use Edit a copy. See docs/GYRO.md for all eight profiles.
+   Every Xbox player can steer. Gyro mouse needs desktop ownership.
+
+OTHER ANDROID FEATURES
+* Enable Keyboard hints on Windows. On Android check Follow Windows text
+  focus and Send text while composing. Click File Explorer search, type a
+  few letters and check for immediate text. Enter should submit once.
+  Click the field again to request the keyboard after a manual dismissal.
+* Aim the middle of the phone's top edge at the cursor. Hold the enlarged
+  pointer button and pivot your wrist. Release and hold again to re-centre.
+  Turn off Aim with the phone’s top edge to try the updated tilt mode.
+* Choose Xbox 360 (ViGEmBus) before Windows starts listening. In
+  Android Touchpad mode turn on Virtual gamepad on touchpad. Press the
+  keyboard button while holding a stick. Check that the stick releases.
+  Verify the gamepad returns to neutral. See windows/Package/README.md.
+* Use Menu > Preview FPS and resolution for both screen modes. Keep
+  hardware video off during Moonlight. To investigate a capture outline
+  turn on GDI compatibility on Windows while Share screen is enabled.
+  Verify the Android status changes to GDI. See docs/DRAWING.md.
+
+FIRST CONNECTION
+This is a development build. Test it on a trusted private network with an
+empty document. Only pair your own devices. A paired phone can control the
+signed-in desktop.
+
+1. Extract the entire ZIP. Open Desktop\UltimateRemote.exe as a regular
+   Windows user. No .NET installation or Windows service is needed.
+2. Select your LAN or VPN address. Leave TCP at 47381. Start listening.
+   Keep the port private. Use Share screen only if needed.
+3. Install Ultimate PC Remote on the phone. Its keyboard is optional.
+   Choose Set up the included PC keyboard in the menu before connecting,
+   or keep using your existing keyboard.
+4. Choose Pair with QR. On Android open the top-right menu and tap
+   Scan PC QR code. Allow camera access and scan the Windows screen.
+5. Compare the phone code on both screens. Only if all three groups
+   match, check The phone codes match and select Approve on Windows.
+   The code expires in 90 seconds. Deny any unexpected request.
+
+For Bluetooth or pairing without a camera, choose Pair with PIN. On
+Android enter the PC address and port or select a bonded PC. Tap Connect.
+Compare the PC fingerprint shown on both devices. If every group matches,
+confirm on the phone and enter its eight-digit PIN on Windows.
+
+Tap to click. Hold to drag. Tap or scroll with two fingers. Hold the
+side button to aim with the gyro. Tap the bottom button for the keyboard.
+Hold the keyboard button to choose between enabled keyboards.
+Select PC Keyboard > Alternate layout > Change to search the 139 choices.
+Tap the language key to switch between US English and your alternative.
+Hold that same key to select a new layout while connected. The default
+alternative is Finnish. Hold Shift or AltGr to reveal available symbols.
+See docs/KEYBOARDS.md for the full list and android/keyboard/README.md
+for Pinyin, Hangul, kana and accent composition.
+
+Under Sensitivity in the Android menu, drag each slider or tap its number
+to enter an exact percentage from 25 to 300. Tap Apply. Reset returns one
+setting to 100%. Leave Windows Precision Touchpad off for custom pointer
+and scrolling sensitivity.
+
+For drawing, enable Share screen and choose a Windows display. Keep Allow hardware video off when testing alongside
+Sunshine or Apollo. Select Drawing and handwriting in the Android menu.
+Tap the floating pen for color, brush, width, fade timing and Keep. Clear
+all local ink only clears the phone. Set the PC brush in the target app.
+
+Preview settings shows the active codec, rate and input round-trip time.
+Read docs/DRAWING.md for virtual displays and coexistence tests.
+
+For later connections use Start listening and Connect. Leaving the Android
+activity disconnects. Stop listening on the PC to disconnect all paths.
+Use Revoke to remove a paired phone.
+
+The optional service is a separate TCP relay. Leave it uninstalled for
+the first test. Windows executables are unsigned. The APKs use a temporary
+test certificate. These changes still need hardware testing and an
+independent security review. See README.md and docs/VERIFY.md for details and limitations.

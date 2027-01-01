@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_keyboard_name">PC Keyboard</string>
+    <string name="pc_keyboard_layout">US and alternate layout</string>
+    <string name="pc_keyboard_enable">1   Enable in Android settings</string>
+    <string name="pc_keyboard_switch">2   Choose keyboard</string>
+    <string name="pc_keyboard_test">Try typing here</string>
+    <string name="pc_keyboard_vibration">Vibrate on keypress</string>
+    <string name="pc_keyboard_tip">Enable PC Keyboard once, then choose it whenever you need the PC keys.</string>
+    <string name="pc_keyboard_alternate">Alternate layout</string>
+    <string name="pc_keyboard_pair">US ⇄ %1$s</string>
+    <string name="pc_keyboard_change">Change</string>
+    <string name="pc_keyboard_selected">Selected</string>
+    <string name="pc_keyboard_layout_help">Tap the language key to switch between US and your alternate layout. Hold it to choose another layout.</string>
+    <string name="pc_keyboard_cancel">Cancel</string>
+    <string name="pc_keyboard_search">Search language, region or code</string>
+    <string name="pc_keyboard_clear">Clear search</string>
+    <string name="pc_keyboard_empty">No matching layouts. Try a language name or a code like DE.</string>
+    <string name="pc_keyboard_shortcuts">Press Shift or AltGr to see the characters available on your layout. Tap a modifier for one key, tap it again to cancel, or hold it while typing. A long press on its own sends the modifier when you lift your finger.\n\nUse 123 for the number row in Compact and Split. Pad opens the numeric keypad. In the remote, select PC and then Raw for simultaneous physical key presses. Match the layout to the active Windows keyboard in Raw mode.\n\nFor features such as word prediction or character conversion, tap IME and choose an installed Android keyboard.</string>
+    <string name="pc_keyboard_private">The keyboard sends input to the active editor. It has no network code and saves only layout and vibration preferences. When the remote is the editor, that app forwards input to the paired PC.</string>
+    <string name="pc_keyboard_unavailable">Open Keyboard settings in Android to enable the keyboard.</string>
+    <string name="pc_keyboard_ready">Enabled in Android</string>
+    <string name="pc_keyboard_pending">Not enabled yet</string>
+</resources>

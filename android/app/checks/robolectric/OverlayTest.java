@@ -1,0 +1,384 @@
+package eu.pulzargames.remote;
+
+import static android.view.MotionEvent.*;
+import static eu.pulzargames.remote.VirtualPadState.Key.*;
+import static org.junit.Assert.*;
+import static org.robolectric.Shadows.shadowOf;
+import static org.robolectric.util.ReflectionHelpers.*;
+
+import android.graphics.Rect;
+import android.hardware.Sensor;
+import android.hardware.SensorManager;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.InputDevice;
+import android.view.MotionEvent;
+import android.view.View;
+
+import java.io.ByteArrayInputStream;
+import java.io.DataInputStream;
+import java.nio.ByteBuffer;
+import java.util.List;
+import java.util.Queue;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowSensor;
+
+/** Exercise Android's child dispatch and pointer splitting through to encoded outbound reports. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "en-rUS-w411dp-h860dp")
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
+public class OverlayTest {
+    private MainActivity activity;
+    private Controls root;
+    private VirtualPadState pad;
+    private Queue<byte[]> frames;
+    private final byte[] session = new byte[16];
+    private long sequence, downTime;
+
+    @Before public void setup() throws Exception {
+        activity = Robolectric.buildActivity(MainActivity.class).setup().windowFocusChanged(true).get();
+        root = activity.controls;
+        pad = getField(root.virtualPad, "pad");
+        // Attach a ready output queue without starting a socket, timer or writer.
+        Link link = activity.link;
+        setField(link, "session", session);
+        var ctor = Class.forName(Link.class.getName() + "$Path").getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        Object path = ctor.newInstance(link, "localhost", 47381, null, null, false, null);
+        setField(path, "ready", true);
+        List<Object> paths = getField(link, "paths");
+        paths.add(path);
+        frames = getField(path, "queue");
+        activity.prefs.edit().putBoolean("virtualPad", true).putBoolean("autoIme", true).commit();
+        activity.applyOptions();
+        layout(411, 860);
+    }
+
+    private void layout(int w, int h) {
+        root.setPadding(activity.dp(8), activity.dp(20), activity.dp(5), activity.dp(24));
+        root.measure(View.MeasureSpec.makeMeasureSpec(activity.dp(w), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(activity.dp(h), View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, activity.dp(w), activity.dp(h));
+    }
+
+    private record Finger(int id, float x, float y) {}
+
+    private Finger button(int id, VirtualPadState.Key key) {
+        var c = pad.get(key);
+        return new Finger(id, root.virtualPad.getLeft() + c.x, root.virtualPad.getTop() + c.y);
+    }
+
+    private Finger center(int id, View view) {
+        return new Finger(id, view.getLeft()+view.getWidth()/2f, view.getTop()+view.getHeight()/2f);
+    }
+
+    private void send(int action, Finger... fingers) {
+        int n = fingers.length;
+        var props = new PointerProperties[n];
+        var coords = new PointerCoords[n];
+        for (int i = 0; i < n; i++) {
+            props[i] = new PointerProperties();
+            props[i].toolType = TOOL_TYPE_FINGER;
+            props[i].id = fingers[i].id;
+            coords[i] = new PointerCoords();
+            coords[i].x = fingers[i].x;
+            coords[i].y = fingers[i].y;
+            coords[i].pressure = coords[i].size = 1;
+        }
+        long now = SystemClock.uptimeMillis();
+        if (action == ACTION_DOWN) downTime = now;
+        MotionEvent event = MotionEvent.obtain(downTime, now, action, n, props, coords, 0, 0, 1, 1,
+                0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+        try {
+            root.dispatchTouchEvent(event);
+        } finally {
+            event.recycle();
+        }
+    }
+
+    private byte[] next(int kind) throws Exception {
+        assertFalse("Expected report kind " + kind, frames.isEmpty());
+        Wire report = Wire.read(new DataInputStream(new ByteArrayInputStream(frames.remove())), session, ++sequence);
+        assertEquals(kind, report.kind);
+        return report.body;
+    }
+
+    private void buttons(int... states) throws Exception {
+        for (int state : states) assertArrayEquals(ByteBuffer.allocate(28).putInt(state).array(), next(11));
+        assertTrue("Unexpected input after gamepad reports", frames.isEmpty());
+    }
+
+    @Test public void insetsAndOrientationKeepTheKeyboardAirMouseAndMenuClear() {
+        for (int[] size : new int[][]{{411,860}, {860,411}, {720,800}, {320,568}, {568,320}}) {
+            layout(size[0], size[1]);
+            assertEquals(View.VISIBLE, root.virtualPad.getVisibility());
+            for (var c : pad.controls) {
+                assertTrue(c.key.name(), root.virtualPad.hit(c.x, c.y));
+                Finger center = button(0, c.key);
+                for (View reserved : List.of(root.keyboard, root.air, root.menu)) {
+                    Rect bounds = new Rect();
+                    reserved.getHitRect(bounds);
+                    assertFalse(c.key.name(), bounds.intersects((int)(center.x-c.w), (int)(center.y-c.h),
+                            (int)Math.ceil(center.x+c.w), (int)Math.ceil(center.y+c.h)));
+                }
+            }
+        }
+    }
+
+    private static final int SECOND_DOWN = ACTION_POINTER_DOWN | (1 << ACTION_POINTER_INDEX_SHIFT);
+    private static final int SECOND_UP = ACTION_POINTER_UP | (1 << ACTION_POINTER_INDEX_SHIFT);
+
+    @Test public void independentButtonsSurvivePointerReindexingAndReleaseOnCancel() throws Exception {
+        Finger a = button(7, A), b = button(2, B);
+        send(ACTION_DOWN, a);
+        send(SECOND_DOWN, a, b);
+        send(ACTION_POINTER_UP, a, b);
+        assertTrue(root.virtualPad.engaged());
+        send(ACTION_CANCEL, b);
+        assertFalse(root.virtualPad.engaged());
+        buttons(4, 12, 8, 0);
+    }
+
+    @Test public void gamepadTakesPriorityOverGyroRegardlessOfWhichTouchBeganFirst() throws Exception {
+        var sensors = shadowOf(activity.getSystemService(SensorManager.class));
+        sensors.addSensor(ShadowSensor.newInstance(Sensor.TYPE_GYROSCOPE));
+        Finger air = center(7, root.air), b = button(3, B);
+        send(ACTION_DOWN, air);
+        assertTrue(sensors.hasListener(activity.air));
+        send(SECOND_DOWN, air, b);
+        assertFalse(sensors.hasListener(activity.air));
+        assertFalse(root.air.isPressed());
+        send(SECOND_UP, air, b);
+        assertFalse(sensors.hasListener(activity.air));
+        send(ACTION_UP, air);
+        send(ACTION_DOWN, b);
+        send(SECOND_DOWN, b, air);
+        assertFalse(sensors.hasListener(activity.air));
+        send(ACTION_CANCEL, b, air);
+        buttons(8, 0, 8, 0);
+    }
+
+    @Test public void displayChangeKeepsStickActiveButFocusLossReleasesIt() throws Exception {
+        Finger left = button(3, LEFT);
+        send(ACTION_DOWN, left);
+        send(ACTION_MOVE, new Finger(left.id, left.x + pad.get(LEFT).w, left.y));
+        assertEquals(1f, ByteBuffer.wrap(next(11)).getFloat(4), 0);
+        activity.displayChanged();
+        assertTrue(root.virtualPad.engaged());
+        assertTrue(frames.isEmpty());
+        activity.onWindowFocusChanged(false);
+        assertFalse(root.virtualPad.engaged());
+        assertArrayEquals(new byte[28], next(11));
+        next(7); // Global input release.
+        send(ACTION_UP, left);
+        buttons();
+    }
+
+    @Test public void unusedSpaceTapsNormallyButNeverLeaksDuringGamepadUse() throws Exception {
+        Finger blank = center(2, root.pad), a = button(8, A);
+        send(ACTION_DOWN, blank);
+        send(ACTION_UP, blank);
+        assertArrayEquals(new byte[]{1,1}, next(3));
+        assertArrayEquals(new byte[]{1,0}, next(3));
+        send(ACTION_DOWN, blank);
+        send(SECOND_DOWN, blank, a);
+        send(SECOND_UP, blank, a);
+        send(ACTION_UP, blank);
+        buttons(4, 0);
+        send(ACTION_DOWN, a);
+        send(SECOND_DOWN, a, blank);
+        send(SECOND_UP, a, blank);
+        send(ACTION_UP, a);
+        buttons(4, 0);
+    }
+
+    @Test public void keyboardClickWorksDuringAPressAndPadStaysOffUntilImeHides() throws Exception {
+        layout(860,411);
+        Finger x = button(9, X), keyboard = center(3, root.keyboard);
+        send(ACTION_DOWN, x);
+        send(SECOND_DOWN, x, keyboard);
+        send(SECOND_UP, x, keyboard);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(root.virtualPad.engaged());
+        assertEquals(View.GONE, root.virtualPad.getVisibility());
+        send(ACTION_UP, x);
+        buttons(16, 0);
+        activity.imeVisibility(true);
+        layout(860,411);
+        assertTrue(root.keyboard.isSelected());
+        assertFalse(root.virtualPad.hit(x.x-root.virtualPad.getLeft(), x.y-root.virtualPad.getTop()));
+        send(ACTION_DOWN, x);
+        send(ACTION_CANCEL, x);
+        buttons();
+        activity.imeVisibility(false);
+        layout(860,411);
+        send(ACTION_DOWN, x);
+        send(ACTION_UP, x);
+        buttons(16, 0);
+    }
+
+    @Test public void windowsKeyboardHintAlsoReleasesHeldButtons() throws Exception {
+        Finger y = button(12, Y);
+        send(ACTION_DOWN, y);
+        activity.keyboardHint(true);
+        assertFalse(root.virtualPad.engaged());
+        assertEquals(View.GONE, root.virtualPad.getVisibility());
+        buttons(32, 0);
+        activity.imeVisibility(true);
+        activity.imeVisibility(false);
+        assertEquals(View.VISIBLE, root.virtualPad.getVisibility());
+    }
+
+    @Test public void clickingElsewhereRetiresLiveCorrectionsBeforeMovingCaret() throws Exception {
+        var old = root.pad.onCreateInputConnection(new android.view.inputmethod.EditorInfo());
+        assertTrue(old.setComposingText("abc",1));
+        assertArrayEquals(new byte[]{97,98,99},next(5));
+        Finger blank = center(2, root.pad);
+        send(ACTION_DOWN, blank);
+        send(ACTION_UP, blank);
+        next(3);
+        next(3);
+        assertFalse(old.commitText("XYZ",1));
+        assertTrue(frames.isEmpty());
+    }
+
+    @Test public void manualKeyboardSurvivesOptionalFocusHints() throws Exception {
+        activity.prefs.edit().putBoolean("autoIme",false).commit();
+        activity.keyboardHint(true);
+        assertEquals(View.VISIBLE,root.virtualPad.getVisibility());
+        root.keyboard.performClick();
+        activity.imeVisibility(true);
+        activity.prefs.edit().putBoolean("autoIme",true).commit();
+        activity.keyboardHint(true);
+        activity.keyboardHint(false);
+        assertTrue(frames.isEmpty());
+        assertEquals(View.GONE,root.virtualPad.getVisibility());
+        activity.imeVisibility(false);
+        assertEquals(View.VISIBLE,root.virtualPad.getVisibility());
+    }
+
+    @Test public void overlayOnlyAppearsOnConnectedTouchpad() throws Exception {
+        root.pad.select(RemotePad.Mode.TOUCH);
+        assertEquals(View.GONE,root.virtualPad.getVisibility());
+        root.pad.select(RemotePad.Mode.DRAW);
+        assertEquals(View.GONE,root.virtualPad.getVisibility());
+        root.pad.select(RemotePad.Mode.PAD);
+        assertEquals(View.VISIBLE,root.virtualPad.getVisibility());
+        activity.link.disconnect();
+        activity.refreshOverlay();
+        assertEquals(View.GONE,root.virtualPad.getVisibility());
+    }
+
+    private Sensor orientation;
+    private long motionTime = 1_000_000_000L;
+
+    private void profile(String id) {
+        orientation = ShadowSensor.newInstance(Sensor.TYPE_GAME_ROTATION_VECTOR);
+        shadowOf(activity.getSystemService(SensorManager.class)).addSensor(orientation);
+        var profiles = GyroProfiles.load(activity.prefs);
+        profiles.selected = id;
+        profiles.save(activity.prefs);
+        activity.applyOptions();
+        layout(411,860);
+        assertTrue(root.virtualPad.motion.configured());
+    }
+
+    private void pose(double yaw, double roll) {
+        var e = org.robolectric.shadows.ShadowSensorManager.createSensorEvent(4);
+        e.sensor = orientation;
+        e.timestamp = motionTime += 20_000_000L;
+        e.values[1] = (float)Math.sin(-Math.toRadians(yaw)/2);
+        e.values[2] = (float)Math.sin(-Math.toRadians(roll)/2);
+        e.values[3] = (float)Math.cos(Math.toRadians(yaw+roll)/2);
+        root.virtualPad.motion.onSensorChanged(e);
+    }
+
+    @Test public void wheelMixesHandsAndSensorThenReturnsToNeutral() throws Exception {
+        profile("wheel");
+        pose(0,0);
+        pose(0,22.5);
+        var wheel = ByteBuffer.wrap(next(11));
+        assertEquals(0,wheel.getInt());
+        assertEquals(.47917f,wheel.getFloat(),.001f);
+        Finger b = button(8,B), center = center(7,root.air);
+        send(ACTION_DOWN,b);
+        var mixed = ByteBuffer.wrap(next(11));
+        assertEquals(8,mixed.getInt());
+        assertEquals(.47917f,mixed.getFloat(),.001f);
+        send(SECOND_DOWN,b,center);
+        buttons(8);
+        send(SECOND_UP,b,center);
+        pose(0,22.5);
+        buttons();
+        pose(0,-25);
+        assertEquals(-1f,ByteBuffer.wrap(next(11)).getFloat(4),.0001f);
+        send(ACTION_UP,b);
+        assertEquals(-1f,ByteBuffer.wrap(next(11)).getFloat(4),.0001f);
+        activity.imeVisibility(true);
+        assertFalse(root.virtualPad.motion.configured());
+        buttons(0);
+        pose(0,0);
+        buttons();
+        activity.imeVisibility(false);
+        assertTrue(root.virtualPad.motion.configured());
+        pose(0,20);
+        buttons(); // first sample after resuming establishes the new neutral
+    }
+
+    @Test public void holdMouseStillAimsWhenFiringAndSuspendsOnRelease() throws Exception {
+        profile("hold");
+        Finger aim = center(7,root.air), fire = button(8,A);
+        send(ACTION_DOWN,aim);
+        send(SECOND_DOWN,aim,fire);
+        assertTrue(root.air.isPressed());
+        assertTrue(root.virtualPad.motion.mixer().active());
+        buttons(4);
+        pose(0,0);
+        pose(1.8,0);
+        send(SECOND_UP,aim,fire); // drains the mouse before submitting button release
+        var motion = ByteBuffer.wrap(next(2));
+        assertTrue(motion.getInt()>0);
+        assertEquals(0,motion.getInt());
+        buttons(0);
+        send(ACTION_UP,aim);
+        assertFalse(root.virtualPad.motion.mixer().active());
+        pose(3.6,0);
+        activity.link.reset();
+        next(7);
+        assertTrue(frames.isEmpty());
+    }
+
+    @Test public void failedSensorLeavesManualControlsUsable() throws Exception {
+        shadowOf(activity.getSystemService(SensorManager.class)).setForceListenersToFail(true);
+        var profiles = GyroProfiles.load(activity.prefs);
+        profiles.selected = "wheel";
+        profiles.save(activity.prefs);
+        activity.applyOptions();
+        assertFalse(root.virtualPad.motion.configured());
+        Finger b = button(8,B);
+        send(ACTION_DOWN,b);
+        send(ACTION_UP,b);
+        buttons(8,0);
+    }
+
+    @Test public void sensorLossStopsSteeringWhileKeepingHeldButtons() throws Exception {
+        profile("wheel");
+        Finger a = button(5,A);
+        send(ACTION_DOWN,a);
+        buttons(4);
+        pose(0,0);
+        pose(0,-12);
+        assertTrue(ByteBuffer.wrap(next(11)).getFloat(4)<0);
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(260));
+        buttons(4);
+        send(ACTION_UP,a);
+        buttons(0);
+    }
+}

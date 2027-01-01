@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap rescap">
+  <Identity Name="UltimatePCRemote.Desktop" Publisher="CN=Local Development" Version="0.1.0.7" ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>Ultimate PC Remote</DisplayName>
+    <PublisherDisplayName>Ultimate PC Remote</PublisherDisplayName>
+    <Logo>Assets\Remote50.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22621.0" MaxVersionTested="10.0.22621.0"/>
+  </Dependencies>
+  <Resources><Resource Language="en-US"/></Resources>
+  <Applications>
+    <Application Id="Desktop" Executable="Desktop\UltimateRemote.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Ultimate PC Remote" Description="Control the desktop from a paired Android device"
+                          BackgroundColor="#0C1117" Square44x44Logo="Assets\Remote44.png" Square150x150Logo="Assets\Remote150.png"/>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <Capability Name="privateNetworkClientServer"/>
+    <rescap:Capability Name="runFullTrust"/>
+    <rescap:Capability Name="inputInjectionBrokered"/>
+    <DeviceCapability Name="bluetooth"/>
+  </Capabilities>
+</Package>

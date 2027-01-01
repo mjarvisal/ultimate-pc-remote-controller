@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'eu.pulzargames.remote'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        minSdk 29
+        applicationId 'eu.pulzargames.remote'
+        targetSdk 36
+        versionCode 9
+        versionName '0.1.0-dev.9'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    implementation project(':keyboard')
+    implementation files('libs/core-3.5.3.jar')
+}

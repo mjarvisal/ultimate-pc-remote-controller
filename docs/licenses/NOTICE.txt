@@ -1,0 +1,24 @@
+The Gradle wrapper (Gradle 8.14.3) is distributed under Apache License 2.0.
+Copyright the original Gradle authors. https://github.com/gradle/gradle
+
+The projects refer to third-party platform SDKs and dependencies. Windows
+binary distribution notices accompany the self-contained Windows ZIP.
+No SDKs, production signing credentials or pairing keys are included here.
+
+ZXing Core 3.5.3, copyright ZXing authors.
+https://github.com/zxing/zxing/tree/zxing-3.5.3
+Licensed under the Apache License, Version 2.0 (APACHE-2.0.txt).
+The unmodified Maven artifact com.google.zxing:core:3.5.3 is included at
+android/app/libs/core-3.5.3.jar for offline scanning and builds.
+SHA-256 8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82
+
+QRCoder 1.10.0, copyright Raffael Herrmann and Shane Krueger.
+https://github.com/codebude/QRCoder
+Licensed under the MIT license (QRCoder-LICENSE.txt).
+
+Nefarius.ViGEm.Client 1.21.256, Copyright © Nefarius Software Solutions e.U. 2017-2023.
+The Windows desktop app uses the MIT-licensed .NET client and its embedded
+native ViGEmClient library. See ViGEm-LICENSE.txt for the license text.
+https://github.com/nefarius/ViGEm.NET
+https://github.com/nefarius/ViGEmClient
+The ViGEmBus driver is installed separately and is absent from both archives.

@@ -1,0 +1,141 @@
+# Stable CLDR id	locale	badge	display name (optional)	CLDR source if alias
+en	en-US	US	English (United States)
+en-GB	en-GB	UK	English (United Kingdom)
+en-GB-extended	en-GB	UK+	English (UK extended)
+en-extended	en-US	INT	English (US International)
+en-IN	en-IN	ENI	English (India)
+en-dvorak	en-US	DV	English (US Dvorak)
+fi	fi-FI	FI
+fi-extended	fi-FI	FI+	Finnish with Sámi
+sv	sv-SE	SV
+sv-extended	sv-SE	SV+	Swedish with Sámi
+se	se-NO	SE	Northern Sámi (Norway)
+se-FI	se-FI	SFI	Northern Sámi (Finland and Sweden)
+da	da-DK	DA
+nb	nb-NO	NO	Norwegian (Bokmål)
+nn	nn-NO	NN	Norwegian (Nynorsk)	nb
+fo	fo-FO	FO	Faroese
+is	is-IS	IS
+et	et-EE	ET
+lv-extended	lv-LV	LV	Latvian (Standard)
+lv-qwerty	lv-LV	LVQ	Latvian (QWERTY)
+lt	lt-LT	LT
+lt-lt1582	lt-LT	LT+	Lithuanian (Standard)
+de	de-DE	DE	German (QWERTZ)
+de-CH	de-CH	CHD	German (Switzerland)
+de-AT	de-AT	AT	German (Austria)	de
+fr	fr-FR	FR	French (AZERTY)
+fr-BE	fr-BE	BE	French (Belgium)
+fr-CA	fr-CA	CAM	French (Canadian Multilingual Standard)
+fr-CA-var	fr-CA	CA	French (Canada)
+fr-CH	fr-CH	CHF	French (Switzerland)
+nl	nl-NL	NL
+nl-BE	nl-BE	NLB	Dutch (Belgium)
+lb	lb-LU	LB
+it	it-IT	IT
+es	es-ES	ES	Spanish (Spain)
+es-419	es-419	LAT	Spanish (Latin America)
+ca	ca-ES	CAT	Catalan (Spain)	es
+eu	eu-ES	EU	Basque (Spain)	es
+gl	gl-ES	GL	Galician (Spain)	es
+pt-PT	pt-PT	PT	Portuguese (Portugal)
+pt-var	pt-BR	BR	Portuguese (Brazil ABNT2)
+ga	ga-IE	GA
+gd	gd-GB	GD
+cy	cy-GB	CY	Welsh (UK extended)	en-GB-extended
+sq	sq-AL	SQ	Albanian
+pl-extended	pl-PL	PL	Polish (Programmers)
+pl	pl-PL	214	Polish (214)
+cs	cs-CZ	CS	Czech (QWERTZ)
+cs-qwerty	cs-CZ	CSQ	Czech (QWERTY)
+sk	sk-SK	SK	Slovak (QWERTZ)
+sk-qwerty	sk-SK	SKQ	Slovak (QWERTY)
+hu	hu-HU	HU
+ro	ro-RO	RO
+ro-extended	ro-RO	ROP
+hr	hr-HR	HR	Croatian	sl
+bs	bs-Latn-BA	BS	Bosnian (Latin)	sl
+bs-Cyrl	bs-Cyrl-BA	BSC
+sl	sl-SI	SL
+sr	sr-Cyrl-RS	SR
+sr-Latn	sr-Latn-RS	SRL
+mk	mk-MK	MK	Macedonian
+bg	bg-BG	BG
+bg-qwerty	bg-BG	BGP
+el	el-GR	EL
+el-POLYTON	el-GR	ELP
+tr	tr-TR	TR
+tr-legacy	tr-TR	TRF
+ru	ru-RU	RU
+uk	uk-UA	UA	Ukrainian
+uk-extended	uk-UA	UA+
+be	be-BY	BY
+mt	mt-MT	MT
+hy-phonetic	hy-AM	HY
+ka-qwerty	ka-GE	KA
+az	az-Latn-AZ	AZ	Azerbaijani (Latin)
+az-Cyrl	az-Cyrl-AZ	AZC	Azerbaijani (Cyrillic)
+kk	kk-KZ	KK
+ky	ky-KG	KY
+uz	uz-Cyrl-UZ	UZ
+uz-Latn	uz-Latn-UZ	UZL	Uzbek (Latin QWERTY)	en
+tk	tk-TM	TK
+tg	tg-TJ	TG
+tt	tt-RU	TT
+mn	mn-MN	MN
+ar	ar-SA	AR
+ar-102key	ar-EG	A2
+ar-azerty	ar-MA	A3
+he-extended	he-IL	HE
+fa-extended	fa-IR	FA
+ckb	ckb-IQ	CKB
+ur	ur-PK	UR
+ps	ps-AF	PS
+ug	ug-CN	UG
+hi	hi-IN	HI	Hindi (Devanagari InScript)
+hi-legacy	hi-IN	HIT
+bn	bn-BD	BN	Bengali (InScript)
+bn-qwerty	bn-IN	BNQ	Bengali (QWERTY)
+as	as-IN	AS
+mr	mr-IN	MR
+ne	ne-NP	NE
+pa	pa-Guru-IN	PA	Punjabi (Gurmukhi)
+gu	gu-IN	GU
+or	or-IN	OR
+ta	ta-IN	TA
+te	te-IN	TE
+kn	kn-IN	KN
+ml	ml-IN	ML
+si	si-LK	SI
+bo-extended	bo-CN	BO
+dz	dz-BT	DZ
+my	my-MM	MY
+km-extended	km-KH	KM
+lo	lo-LA	LO
+th	th-TH	TH	Thai (Kedmanee)
+th-patta	th-TH	THP
+vi	vi-VN	VI
+ms	ms-MY	MS	Malay (Latin QWERTY)	en
+id	id-ID	ID	Indonesian (QWERTY)	en
+jv	jv-Java-ID	JV	Javanese script
+fil	fil-PH	FIL	Filipino (US International)	en-extended
+zh	zh-Hans-CN	CN	Chinese (Simplified Pinyin)	en
+zh-Hant	zh-Hant-TW	TW	Chinese (Traditional Pinyin)	en
+ja	ja-JP	JP	Japanese (Kana)	en
+ko	ko-KR	KR	Korean (2-set Hangul)	en
+af	af-ZA	AF	Afrikaans (US International)	en-extended
+sw	sw-KE	SW	Swahili (QWERTY)	en
+zu	zu-ZA	ZU	Zulu (QWERTY)	en
+xh	xh-ZA	XH	Xhosa (QWERTY)	en
+so	so-SO	SO	Somali (QWERTY)	en
+ha	ha-Latn-NG	HA
+yo	yo-NG	YO
+ig	ig-NG	IG
+wo	wo-SN	WO
+nso	nso-ZA	NSO
+tn	tn-ZA	TN
+mi	mi-NZ	MI	Māori
+haw	haw-US	HAW
+gn	gn-PY	GN	Guaraní
+iu	iu-CA	IU
+chr	chr-US	CHR
