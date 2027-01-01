@@ -24,13 +24,4 @@ final class TVModeTests: XCTestCase {
         XCTAssertEqual(r.mode,.draw)
         r.close()
     }
-
-    func testSwipeMappingAndFavoriteIsolation() {
-        XCTAssertEqual(TVGestures.direction(.zero),.ok)
-        XCTAssertEqual(TVGestures.direction(CGSize(width:8,height:80)),.down)
-        XCTAssertEqual(TVGestures.direction(CGSize(width:-50,height:-11)),.left)
-        XCTAssertNotEqual(TVFavorite.key("LG"),TVFavorite.key("Samsung"))
-        let item = TVItem(id:"1",name:"One")
-        XCTAssertNotEqual(TVFavorite(kind:"Channel",item:item).id,TVFavorite(kind:"App",item:item).id)
-    }
 }

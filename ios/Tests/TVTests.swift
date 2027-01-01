@@ -1,8 +1,29 @@
 import XCTest
+#if TV_ONLY
+@testable import UltimateTV
+#else
 @testable import UltimateRemote
+#endif
 
 final class TVTests: XCTestCase {
     let host = "192.168.50.18"
+
+    func testAppBundleMatchesScheme() {
+        let bundle = Bundle.main
+        let info = bundle.infoDictionary
+        XCTAssertNotNil(info?["NSLocalNetworkUsageDescription"])
+        XCTAssertNotNil(info?["NSMotionUsageDescription"])
+        #if TV_ONLY
+        XCTAssertEqual(info?["CFBundleExecutable"] as? String,"UltimateTV")
+        XCTAssertNil(info?["NSCameraUsageDescription"])
+        XCTAssertNil(bundle.url(forResource:"Layouts",withExtension:"json"))
+        #else
+        XCTAssertEqual(info?["CFBundleExecutable"] as? String,"UltimateRemote")
+        XCTAssertNotNil(info?["NSCameraUsageDescription"])
+        XCTAssertNotNil(bundle.url(forResource:"Layouts",withExtension:"json"))
+        #endif
+    }
+
     func testTVEndpointAndCredentials() throws {
         let lg = TVDevice(brand:.lg,host:host,name:"LG")
         let samsung = TVDevice(brand:.samsung,host:host,name:"Samsung")
@@ -91,5 +112,14 @@ final class TVTests: XCTestCase {
         for invalid in ["","00:00:00:00:00:00","FF:FF:FF:FF:FF:FF","01:02:03:04:05:06","02:03"] {
             XCTAssertNil(TVProtocol.magic(invalid))
         }
+    }
+
+    func testSwipeMappingAndFavoriteIsolation() {
+        XCTAssertEqual(TVGestures.direction(.zero),.ok)
+        XCTAssertEqual(TVGestures.direction(CGSize(width:8,height:80)),.down)
+        XCTAssertEqual(TVGestures.direction(CGSize(width:-50,height:-11)),.left)
+        XCTAssertNotEqual(TVFavorite.key("LG"),TVFavorite.key("Samsung"))
+        let item = TVItem(id:"1",name:"One")
+        XCTAssertNotEqual(TVFavorite(kind:"Channel",item:item).id,TVFavorite(kind:"App",item:item).id)
     }
 }

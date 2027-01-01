@@ -1,35 +1,31 @@
 import SwiftUI
-import CoreMotion
 
-// Quick controls never take over the PC input surface, including during a game.
-struct TVQuickControls: View {
-    @ObservedObject var tv: TVClient
-    let open: () -> Void
-    let close: () -> Void
+// Keep the TV session at the root so changing screens preserves the connection.
+struct TVSession<Content: View>: View {
+    let tv: TVClient
+    @ViewBuilder let content: () -> Content
+    @State private var resumeTV = false
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        HStack(spacing: 0) {
-            button("tv", "Full TV remote", open)
-            button("speaker.minus", "Lower TV volume") { tv.key(.volumeDown) }
-            button(tv.muted == true ? "speaker.slash.fill" : "speaker.slash", "Mute TV") { tv.key(.mute) }
-            button("speaker.plus", "Raise TV volume") { tv.key(.volumeUp) }
-            button("rectangle.on.rectangle", "TV sources") { tv.key(.source) }
-            button("xmark", "Close quick controls", close)
-        }
-        .background(Color(red:0.09,green:0.16,blue:0.19),in:Capsule())
-        .shadow(radius:6)
-    }
-
-    private func button(_ icon:String, _ name:String, _ perform:@escaping () -> Void) -> some View {
-        Button(action:perform) { Image(systemName:icon).frame(width:44,height:46) }
-            .accessibilityLabel(name)
+        content()
+            .preferredColorScheme(.dark).tint(.mint)
+            .overlay { if phase != .active { Color.black.ignoresSafeArea() } }
+            .onChange(of:phase) { _,p in
+                if p == .background {
+                    resumeTV = tv.online
+                    tv.disconnect()
+                } else if p == .active && resumeTV {
+                    resumeTV = false
+                    tv.resumeLast()
+                }
+            }
     }
 }
 
-struct TVRemoteView: View {
+struct TVRemoteView<Leading: View>: View {
     @ObservedObject var tv: TVClient
-    let pcOnline: Bool
-    let back: () -> Void
+    @ViewBuilder let leading: () -> Leading
     @State private var brand: TVBrand = .lg
     @State private var host = ""
     @State private var name = ""
@@ -159,9 +155,7 @@ struct TVRemoteView: View {
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("TV Remote").navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement:.topBarLeading) {
-                    Button(action:back) { Label(pcOnline ? "PC online" : "PC",systemImage:"chevron.left").labelStyle(.titleAndIcon) }
-                }
+                ToolbarItem(placement:.topBarLeading) { leading() }
                 ToolbarItem(placement:.topBarTrailing) {
                     if tv.online {
                         Button { confirmOff = true } label: { Image(systemName:"power").foregroundStyle(.red) }

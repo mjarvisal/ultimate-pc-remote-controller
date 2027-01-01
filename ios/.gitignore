@@ -1,6 +1,7 @@
 App/Layouts.json
 App/Unicode-CLDR.txt
 Info.plist
+TVInfo.plist
 build/
 *.xcodeproj/
 Payload/

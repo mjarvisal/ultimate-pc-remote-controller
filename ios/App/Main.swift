@@ -3,33 +3,28 @@ import SwiftUI
 @main struct RemoteApp: App {
     @StateObject var r = Remote()
     @StateObject var tv = TVClient()
-    @State private var resumeTV = false
     @Environment(\.scenePhase) var phase
     @State var started = false
     var body: some Scene {
         WindowGroup {
-            Group {
+            TVSession(tv:tv) {
                 if r.tvMode {
-                    TVRemoteView(tv:tv, pcOnline:r.online) { r.showTV(false) }
+                    TVRemoteView(tv:tv) {
+                        Button { r.showTV(false) } label: {
+                            Label(r.online ? "PC online" : "PC",systemImage:"chevron.left").labelStyle(.titleAndIcon)
+                        }
+                    }
                 } else if r.online { Console(r:r,tv:tv) }
                 else { Connect(r:r) }
-            }.preferredColorScheme(.dark).tint(.mint)
-            .overlay { if phase != .active { Color.black.ignoresSafeArea() } }
+            }
             .onAppear {
                 if !started, let pc = r.servers.first { r.connect(pc.host,pc.port,attempts:3,savedOnly:true) }
                 started = true
             }
             .onChange(of:phase) { _,p in
                 if p == .inactive && r.online { r.reset(); r.game.stop() }
-                if p == .active {
-                    if r.online && !r.tvMode { r.game.start() }
-                    if resumeTV { resumeTV = false; tv.resumeLast() }
-                }
-                if p == .background {
-                    resumeTV = tv.online
-                    tv.disconnect()
-                    r.close()
-                }
+                if p == .active && r.online && !r.tvMode { r.game.start() }
+                if p == .background { r.close() }
             }
         }
     }
@@ -138,5 +133,30 @@ struct Console: View {
         .onChange(of:r.keyboard) { _,_ in arm?.cancel(); began = nil; r.reset() }
         .onChange(of:r.settings) { _,_ in arm?.cancel(); began = nil; r.reset() }
         .onDisappear { arm?.cancel() }
+    }
+}
+
+// Quick controls never take over the PC input surface, including during a game.
+struct TVQuickControls: View {
+    @ObservedObject var tv: TVClient
+    let open: () -> Void
+    let close: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            button("tv", "Full TV remote", open)
+            button("speaker.minus", "Lower TV volume") { tv.key(.volumeDown) }
+            button(tv.muted == true ? "speaker.slash.fill" : "speaker.slash", "Mute TV") { tv.key(.mute) }
+            button("speaker.plus", "Raise TV volume") { tv.key(.volumeUp) }
+            button("rectangle.on.rectangle", "TV sources") { tv.key(.source) }
+            button("xmark", "Close quick controls", close)
+        }
+        .background(Color(red:0.09,green:0.16,blue:0.19),in:Capsule())
+        .shadow(radius:6)
+    }
+
+    private func button(_ icon:String, _ name:String, _ perform:@escaping () -> Void) -> some View {
+        Button(action:perform) { Image(systemName:icon).frame(width:44,height:46) }
+            .accessibilityLabel(name)
     }
 }

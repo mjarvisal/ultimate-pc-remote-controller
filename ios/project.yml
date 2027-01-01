@@ -24,6 +24,25 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortraitUpsideDown]
         CFBundleShortVersionString: "0.6.0"
         CFBundleVersion: "2"
+  UltimateTV:
+    type: application
+    platform: iOS
+    sources:
+      - path: TVOnly
+      - path: App
+        includes: ["TV*.swift"]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: eu.pulzargames.ultimatetv
+    info:
+      path: TVInfo.plist
+      properties:
+        CFBundleDisplayName: Ultimate TV
+        NSLocalNetworkUsageDescription: Discover and control an LG or Samsung TV on your local network.
+        NSMotionUsageDescription: Use device rotation to move the TV pointer while holding the aim button.
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortraitUpsideDown]
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
   RemoteTests:
     type: bundle.unit-test
     platform: iOS
@@ -33,6 +52,18 @@ targets:
       GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - target: UltimateRemote
+  UltimateTVTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+        includes: [TVTests.swift]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: eu.pulzargames.ultimatetv.tests
+      GENERATE_INFOPLIST_FILE: YES
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) TV_ONLY"
+    dependencies:
+      - target: UltimateTV
 schemes:
   UltimateRemote:
     build:
@@ -40,3 +71,9 @@ schemes:
         UltimateRemote: all
     test:
       targets: [RemoteTests]
+  UltimateTV:
+    build:
+      targets:
+        UltimateTV: all
+    test:
+      targets: [UltimateTVTests]

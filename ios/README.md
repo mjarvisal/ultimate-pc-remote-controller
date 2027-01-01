@@ -1,22 +1,27 @@
-# Ultimate PC Remote for iPhone and iPad
+# Ultimate Remote for iPhone and iPad
 
-Unofficial 0.6.0 preview · build 2 · iOS and iPadOS 17 or newer. Connect over TCP on a trusted LAN or VPN. Bluetooth transport is excluded. No Apple account is used by CI. This is experimental software pending physical-device and Windows interoperability testing.
+Unofficial 0.6.0 preview · build 2 · iOS and iPadOS 17 or newer. The TV branch offers two apps that can be installed together. Each app stores its own pairings, settings and favorites. Both need physical-device testing.
+
+| Xcode scheme | App | Bundle identifier |
+| --- | --- | --- |
+| `UltimateRemote` | Hybrid PC and TV remote with simultaneous sessions | `eu.pulzargames.ultimateremote` |
+| `UltimateTV` | TV remote only, opens directly to TV setup or the last paired TV | `eu.pulzargames.ultimatetv` |
 
 ## Downloads
 
-Use the iOS build from the 0.6.0 draft or the Native iOS workflow artifact. For PC controls use the [Windows 0.5.0 host](https://github.com/mjarvisal/ultimate-pc-remote-controller/releases/tag/v0.5.0).
+Select the Native iOS workflow artifact for your scheme. The original 0.6.0 draft contains the hybrid app. PC controls use the [Windows 0.5.0 host](https://github.com/mjarvisal/ultimate-pc-remote-controller/releases/tag/v0.5.0) over TCP on a trusted LAN or VPN. iOS does not support Bluetooth transport.
 
-- UltimateRemote-unsigned.ipa contains the ARM64 device application. It needs a valid signature and provisioning profile before iOS can install it. Opening this file in Safari will not install it. No Apple credentials belong in this repository.
-- UltimateRemote-Simulator.zip contains an app for Xcode Simulator on a compatible Mac. Unzip, boot an iOS Simulator, then run `xcrun simctl install booted UltimateRemote.app`.
+- `UltimateTV-unsigned.ipa` and `UltimateRemote-unsigned.ipa` contain ARM64 device applications. Each needs a valid signature and provisioning profile before iOS can install it. Opening an IPA in Safari will not install it. No Apple credentials belong in this repository.
+- `UltimateTV-Simulator.zip` and `UltimateRemote-Simulator.zip` contain apps for Xcode Simulator on a compatible Mac. Unzip, boot an iOS Simulator, then run `xcrun simctl install booted UltimateTV.app` or `xcrun simctl install booted UltimateRemote.app`.
 - SHA256SUMS contains both checksums. On Windows use `Get-FileHash .\UltimateRemote-unsigned.ipa` and compare the SHA-256 value.
 
 ## TV Remote
 
-Choose **TV Remote** from the connection screen or PC mode menu. For simultaneous control, pair your TV and return to PC. Tap the TV icon above the PC surface for volume, mute and Source. Use the on-screen volume buttons on iOS. The device volume buttons retain their system function.
+In Ultimate TV, select a TV on your local network and approve the connection on its screen. In the hybrid app, choose **TV Remote** from the connection screen or PC mode menu. For simultaneous control, pair your TV and return to PC. Tap the TV icon above the PC surface for volume, mute and Source. Use the on-screen volume buttons on iOS. The device volume buttons retain their system function.
 
 See [TV setup and limitations](../docs/TV.md). For SSDP discovery and broadcast wake, enable Apple's multicast networking entitlement in a provisioning profile that supports it. Manual IPv4 setup works without that entitlement.
 
-## Pair and use
+## PC pairing and controls in the hybrid app
 
 1. Run Desktop/UltimateRemote.exe on Windows. Select a private interface, start listening and open pairing. Keep the listener off the public internet.
 2. Allow local network access. Scan the expiring QR on the PC and match the phone code before approval. If the scanner is unavailable, enter the PC address and port (default 47381). Verify every fingerprint group before entering the phone PIN on Windows.
@@ -28,6 +33,18 @@ See [TV setup and limitations](../docs/TV.md). For SSDP discovery and broadcast 
 
 ## Build and verification
 
-On macOS install Xcode with an iOS 17+ runtime and XcodeGen. From ios run `python3 layouts.py`, then `xcodegen generate`. Open UltimateRemote.xcodeproj. For a personal device build choose your own team and a unique bundle identifier. GitHub Actions runs XCTest on an iPhone Simulator and builds the unsigned Release target separately. The shared layout generator includes the existing Unicode CLDR license.
+On macOS install Xcode with an iOS 17+ runtime and XcodeGen. From the `ios` folder, generate the project and build the desired scheme. This example builds TV only. Set `scheme=UltimateRemote` for hybrid.
 
-Before relying on this preview, check QR and PIN denial, reconnect after a host restart, loss of focus during held input, mismatched pins, both device orientations, iPad multitouch and Pencil, IME corrections, preview resets and all three codecs. Confirm gamepad button and axis mapping in joy.cpl with and without motion. Camera, keychain identity, sensor mapping, hardware gamepads, preview latency and connection to Windows need real-device coverage. iOS cannot guarantee Android-style screenshot exclusion.
+```sh
+python3 layouts.py
+xcodegen generate
+scheme=UltimateTV
+xcodebuild -scheme "$scheme" -configuration Release -destination 'generic/platform=iOS' \
+  -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+```
+
+For a personal device build open `UltimateRemote.xcodeproj`, select your scheme, and choose your own team and unique bundle identifier. TV only compiles `TVOnly` and `App/TV*.swift`. It omits PC connections, camera permission and keyboard resources. The generated keyboard layouts and their Unicode CLDR license ship with the hybrid app.
+
+GitHub Actions builds each unsigned Release app and runs its XCTest suite on an iPhone Simulator without an Apple account. Both suites verify TV protocol handling, gestures, favorites and the expected app permissions and resources. The hybrid suite also verifies that switching to TV preserves the PC session and releases held inputs.
+
+Test both apps on real devices using the [TV verification checklist](../docs/TV.md#verification-before-a-public-release). In the hybrid app, also check QR and PIN denial, reconnect after a host restart, loss of focus during held input, mismatched pins, both device orientations, iPad multitouch and Pencil, IME corrections, preview resets and all three codecs. Confirm gamepad button and axis mapping in joy.cpl with and without motion. Camera, keychain identity, sensor mapping, hardware gamepads, preview latency and connection to Windows need real-device coverage. iOS cannot guarantee Android-style screenshot exclusion.
