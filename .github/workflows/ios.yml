@@ -1,7 +1,7 @@
 name: Native iOS
 on:
   push:
-    branches: [main]
+    branches: [main, feature/tv-remote-0.6.0]
     paths: ['ios/**', '.github/workflows/ios.yml', 'android/keyboard/src/main/java/eu/pulzargames/keyboard/LayoutData.java']
   pull_request:
     paths: ['ios/**', '.github/workflows/ios.yml', 'android/keyboard/src/main/java/eu/pulzargames/keyboard/LayoutData.java']
