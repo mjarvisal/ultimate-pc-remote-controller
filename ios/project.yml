@@ -1,0 +1,42 @@
+name: UltimateRemote
+options:
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  SWIFT_VERSION: "5.0"
+  MARKETING_VERSION: "0.5.0"
+  CURRENT_PROJECT_VERSION: "1"
+  TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  UltimateRemote:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: eu.pulzargames.ultimateremote
+    info:
+      path: Info.plist
+      properties:
+        NSLocalNetworkUsageDescription: Connect to your selected Windows PC for remote input and preview.
+        NSCameraUsageDescription: Scan a pairing invitation on your PC.
+        NSMotionUsageDescription: Use device rotation for pointing and gamepad controls.
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortraitUpsideDown]
+        CFBundleShortVersionString: "0.5.0"
+        CFBundleVersion: "1"
+  RemoteTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: eu.pulzargames.ultimateremote.tests
+      GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: UltimateRemote
+schemes:
+  UltimateRemote:
+    build:
+      targets:
+        UltimateRemote: all
+    test:
+      targets: [RemoteTests]
