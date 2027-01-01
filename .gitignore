@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+**/build/
+**/.gradle/
+**/.idea/
+.vs/
+out/
+local.properties
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.pass
+*.apk
+*.msix
+*.db
+.local/
