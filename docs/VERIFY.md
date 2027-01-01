@@ -34,6 +34,12 @@ dotnet publish windows/Desktop/UltimateRemote.csproj -c Release -r win-x64 --sel
 dotnet publish windows/Service/UltimateRemoteRelay.csproj -c Release -r win-x64 --self-contained true -o out/Service
 ```
 
+## Dev.16 verification
+
+The air mouse tests advance the Android clock to 499, 500, 999 and 1000 ms. They check the outgoing packets during thumb drift and a sharp tilt, pending and new relative motion after a quick release, stale sensor samples, fresh aim, cancellation, rapid repeat presses and saved placement. A button can move only on a deliberate slide after one second.
+
+On a phone, point at a small Windows target and tap the air mouse button several times while tilting the phone. Check that the pointer and button stay in place. Hold still for half a second, then tilt and check that aiming begins without a jump. Hold a full second, slide the button, lift and restart to verify the saved position.
+
 ## Dev.15 verification
 
 The hardware gamepad tests dispatch Android key and joystick events from a simulated controller and feed phone orientation samples through the registered sensor listeners. They decode the outgoing wire packets to check combined axes, buttons, clipping, activation, return to manual input and neutral reports. The settings test checks the opt-in switch, overlay priority and saving a gyro profile.

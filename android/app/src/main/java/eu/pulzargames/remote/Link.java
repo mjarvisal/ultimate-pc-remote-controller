@@ -43,6 +43,7 @@ public final class Link implements RemoteInput.Sink {
     private final List<Path> paths=new ArrayList<>(2);
     private long generation, sequence;
     private final RelativeMotion motion=new RelativeMotion();
+    private long pointerPausedUntil;
     private boolean compensate=true;
     synchronized void compensation(boolean enabled){compensate=enabled;}
     private byte[] session, viewport;
@@ -161,6 +162,7 @@ public final class Link implements RemoteInput.Sink {
         paths.clear();
         stopPreview();
         announced=0;
+        pointerPausedUntil=0;
         motion.reset();
     }
     synchronized void disconnect() {stop();report("Disconnected",false);}
@@ -415,7 +417,15 @@ public final class Link implements RemoteInput.Sink {
             emit(2,ByteBuffer.allocate(8).putInt(motion.outX).putInt(motion.outY).array());
     }
     private synchronized void command(int kind,byte[] body) {drainMotion(true); emit(kind,body);}
-    synchronized void move(int dx,int dy){if(connected())motion.add(dx,dy);}
+    // A click drains relative motion before the button packet. Discard both
+    // pending movement and latency compensation so neither shifts its target.
+    synchronized void pausePointerUntil(long uptime) {
+        motion.reset();
+        pointerPausedUntil=uptime;
+    }
+    synchronized void move(int dx,int dy) {
+        if (connected() && SystemClock.uptimeMillis() >= pointerPausedUntil) motion.add(dx,dy);
+    }
     void button(int button,boolean down){command(3,new byte[]{(byte)button,(byte)(down?1:0)});}
     void wheel(int horizontal,int vertical){command(4,ByteBuffer.allocate(8).putInt(horizontal).putInt(vertical).array());}
     @Override public void text(String s) {

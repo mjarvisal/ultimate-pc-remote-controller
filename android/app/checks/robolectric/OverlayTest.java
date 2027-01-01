@@ -22,6 +22,7 @@ import android.widget.TextView;
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.nio.ByteBuffer;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
@@ -150,11 +151,16 @@ public class OverlayTest {
     private static final int SECOND_DOWN = ACTION_POINTER_DOWN | (1 << ACTION_POINTER_INDEX_SHIFT);
     private static final int SECOND_UP = ACTION_POINTER_UP | (1 << ACTION_POINTER_INDEX_SHIFT);
 
+    private static void advance(long ms) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));
+    }
+
     private void normalAirMouse() {
         shadowOf(activity.getSystemService(SensorManager.class))
                 .addSensor(ShadowSensor.newInstance(Sensor.TYPE_GAME_ROTATION_VECTOR));
         activity.prefs.edit().putBoolean("virtualPad",false).apply();
         activity.applyOptions();
+        advance(50); // Finish the overlay transition before timing a press.
         layout(411,860);
     }
 
@@ -173,16 +179,163 @@ public class OverlayTest {
         assertArrayEquals(new byte[]{1,1},next(3));
         assertArrayEquals(new byte[]{1,0},next(3));
         send(ACTION_DOWN,air);
-        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(1));
+        advance(500);
         assertTrue(root.air.isPressed());
         send(ACTION_UP,air);
         send(ACTION_DOWN,air);
         send(ACTION_CANCEL,air);
+        advance(600);
+        assertFalse(shadowOf(activity.getSystemService(SensorManager.class)).hasListener(activity.air));
         send(ACTION_DOWN,air);
         activity.onWindowFocusChanged(false);
         next(7); // Global input release.
+        advance(600);
+        assertFalse(shadowOf(activity.getSystemService(SensorManager.class)).hasListener(activity.air));
         send(ACTION_UP,air);
         assertFalse(root.air.isPressed());
+        assertTrue(frames.isEmpty());
+    }
+
+    @Test public void thumbDriftAndSharpTiltDuringTapDoNotMoveButtonOrPointer() throws Exception {
+        normalAirMouse();
+        Sensor sensor = activity.getSystemService(SensorManager.class)
+                .getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR);
+        Rect start = bounds(root.air);
+        Finger aim = center(7,root.air);
+        send(ACTION_DOWN,aim);
+        airSample(sensor,false);
+        advance(50);
+        airSample(sensor,true);
+        send(ACTION_MOVE,new Finger(7,aim.x-activity.dp(15),aim.y-activity.dp(25)));
+        advance(30);
+        send(ACTION_UP,new Finger(7,aim.x-activity.dp(13),aim.y-activity.dp(22)));
+        activity.link.reset();
+        assertArrayEquals(new byte[]{1,1},next(3));
+        assertArrayEquals(new byte[]{1,0},next(3));
+        next(7);
+        assertTrue(frames.isEmpty());
+        assertEquals(start,bounds(root.air));
+        assertFalse(activity.prefs.contains("airButtonX"));
+        assertFalse(activity.prefs.contains("airButtonY"));
+    }
+
+    @Test public void secondPressGetsItsOwnFullAimDelay() throws Exception {
+        normalAirMouse();
+        var sensors = shadowOf(activity.getSystemService(SensorManager.class));
+        Finger aim = center(7,root.air);
+        send(ACTION_DOWN,aim);
+        advance(100);
+        send(ACTION_UP,aim);
+        next(3);
+        next(3);
+        advance(100);
+        send(ACTION_DOWN,aim);
+        advance(499); // Past the first press's deadline.
+        assertFalse(sensors.hasListener(activity.air));
+        advance(1);
+        assertTrue(sensors.hasListener(activity.air));
+        send(ACTION_UP,aim);
+        assertFalse(sensors.hasListener(activity.air));
+        assertTrue(frames.isEmpty());
+    }
+
+    @Test public void tapWithLargePhoneMovementOnlyClicksAndNeverArmsLater() throws Exception {
+        normalAirMouse();
+        SensorManager manager = activity.getSystemService(SensorManager.class);
+        Sensor sensor = manager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR);
+        Rect home = bounds(root.air);
+        Finger aim = center(7,root.air);
+        send(ACTION_DOWN,aim);
+        airSample(sensor,false);
+        advance(499);
+        airSample(sensor,true);
+        assertFalse(shadowOf(manager).hasListener(activity.air));
+        send(ACTION_UP,aim);
+        // Button commands also flush pending relative motion.
+        assertArrayEquals(new byte[]{1,1},next(3));
+        assertArrayEquals(new byte[]{1,0},next(3));
+        advance(1000);
+        assertFalse(shadowOf(manager).hasListener(activity.air));
+        airSample(sensor,false);
+        activity.link.reset();
+        next(7);
+        assertTrue(frames.isEmpty());
+        assertEquals(home,bounds(root.air));
+    }
+
+    @Test public void quickReleaseDiscardsPendingMotionAndKeepsPointerStillUntil500ms() throws Exception {
+        normalAirMouse();
+        Finger aim = center(7,root.air);
+        activity.link.move(0,50); // A relative delta still waiting for the writer.
+        send(ACTION_DOWN,aim);
+        activity.link.move(0,40);
+        advance(80);
+        send(ACTION_UP,aim);
+        assertArrayEquals(new byte[]{1,1},next(3));
+        assertArrayEquals(new byte[]{1,0},next(3));
+        advance(419);
+        activity.link.move(0,30);
+        activity.link.reset();
+        next(7); // Drains the motion queue before the reset.
+        advance(1);
+        activity.link.move(0,20);
+        activity.link.reset();
+        ByteBuffer delta = ByteBuffer.wrap(next(2));
+        assertEquals(0,delta.getInt());
+        assertEquals(20,delta.getInt());
+        next(7);
+        assertTrue(frames.isEmpty());
+    }
+
+    @Test public void airAimStartsAt500msFromANewAnchor() throws Exception {
+        normalAirMouse();
+        SensorManager manager = activity.getSystemService(SensorManager.class);
+        Sensor sensor = manager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR);
+        Finger aim = center(7,root.air);
+        send(ACTION_DOWN,aim);
+        advance(499);
+        assertFalse(shadowOf(manager).hasListener(activity.air));
+        airSample(sensor,true);
+        advance(1);
+        assertTrue(shadowOf(manager).hasListener(activity.air));
+        // A batched sample measured before registration must not set the anchor.
+        var stale = org.robolectric.shadows.ShadowSensorManager.createSensorEvent(4);
+        stale.sensor = sensor;
+        stale.timestamp = SystemClock.elapsedRealtimeNanos()-1_000_000L;
+        stale.values[0] = -.05f;
+        stale.values[3] = (float)Math.sqrt(1-.05f*.05f);
+        activity.air.onSensorChanged(stale);
+        motionTime = SystemClock.elapsedRealtimeNanos();
+        airMotionAfterAnchor(sensor); // Fresh neutral, then a real motion packet.
+        send(ACTION_UP,aim);
+        assertFalse(shadowOf(manager).hasListener(activity.air));
+        assertTrue(frames.isEmpty());
+    }
+
+    @Test public void buttonWaitsOneSecondAndDiscardsEarlyThumbTravel() {
+        normalAirMouse();
+        Rect home = bounds(root.air);
+        Finger aim = center(7,root.air);
+        Finger drift = new Finger(7,aim.x-activity.dp(25),aim.y-activity.dp(30));
+        send(ACTION_DOWN,aim);
+        advance(999);
+        send(ACTION_MOVE,drift);
+        assertEquals(home,bounds(root.air));
+        send(ACTION_UP,drift);
+        assertFalse(activity.prefs.contains("airButtonX"));
+        assertFalse(activity.prefs.contains("airButtonY"));
+
+        send(ACTION_DOWN,aim);
+        advance(999);
+        send(ACTION_MOVE,drift);
+        advance(1);
+        send(ACTION_MOVE,drift);
+        assertEquals("No jump at the drag threshold",home,bounds(root.air));
+        Finger drag = new Finger(7,drift.x-activity.dp(40),drift.y-activity.dp(80));
+        send(ACTION_MOVE,drag);
+        send(ACTION_UP,drag);
+        home.offset(-activity.dp(40),-activity.dp(80));
+        assertEquals(home,bounds(root.air));
         assertTrue(frames.isEmpty());
     }
 
@@ -193,6 +346,7 @@ public class OverlayTest {
         assertEquals(root.keyboard.getBottom(),start.bottom);
         int dx = start.width()/4, dy = start.height()/3;
         send(ACTION_DOWN,new Finger(7,start.left+dx,start.top+dy));
+        advance(1000);
         // A second move after layout must still use the original grab point.
         for (int y : new int[]{550,370}) {
             send(ACTION_MOVE,new Finger(7,activity.dp(150)+dx,activity.dp(y)+dy));
@@ -207,6 +361,7 @@ public class OverlayTest {
         assertEquals(activity.dp(370),saved.top,1);
         send(ACTION_DOWN,new Finger(7,saved.centerX(),saved.centerY()));
         assertTrue("The touch target must move with the icon",root.air.isPressed());
+        advance(1000);
         send(ACTION_MOVE,new Finger(7,activity.dp(100),activity.dp(280)));
         send(ACTION_CANCEL,new Finger(7,activity.dp(100),activity.dp(280)));
         layout(860,411);
@@ -222,6 +377,7 @@ public class OverlayTest {
     @Test public void airDragStaysInsideInsetsAndClearOfOtherButtons() {
         normalAirMouse();
         send(ACTION_DOWN,center(7,root.air));
+        advance(1000);
         for (Finger target : List.of(new Finger(7,-100,-100),center(7,root.keyboard),center(7,root.menu))) {
             send(ACTION_MOVE,target);
             layout(411,860);
@@ -265,6 +421,7 @@ public class OverlayTest {
         Sensor sensor = manager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR);
         Rect home = bounds(root.air);
         send(ACTION_DOWN,center(7,root.air));
+        advance(1000);
         send(ACTION_MOVE,center(7,root.pad));
         assertTrue(shadowOf(manager).hasListener(activity.air));
         airMotionAfterAnchor(sensor);
@@ -283,6 +440,7 @@ public class OverlayTest {
         Rect home = bounds(root.air);
         Finger moved = new Finger(7,activity.dp(118),activity.dp(400));
         send(ACTION_DOWN,center(7,root.air));
+        advance(1000);
         send(ACTION_MOVE,moved);
         send(ACTION_UP,moved);
         Rect saved = bounds(root.air);
@@ -313,6 +471,7 @@ public class OverlayTest {
         normalAirMouse();
         Finger middle = center(7,root.pad);
         send(ACTION_DOWN,center(7,root.air));
+        advance(1000);
         send(ACTION_MOVE,middle);
         send(ACTION_UP,middle);
         Rect saved = bounds(root.air);
@@ -372,8 +531,17 @@ public class OverlayTest {
     @Test public void gamepadTakesPriorityOverGyroRegardlessOfWhichTouchBeganFirst() throws Exception {
         var sensors = shadowOf(activity.getSystemService(SensorManager.class));
         sensors.addSensor(ShadowSensor.newInstance(Sensor.TYPE_GYROSCOPE));
+        advance(50);
         Finger air = center(7, root.air), b = button(3, B);
         send(ACTION_DOWN, air);
+        send(SECOND_DOWN, air, b);
+        send(SECOND_UP, air, b);
+        advance(500);
+        assertFalse(sensors.hasListener(activity.air));
+        send(ACTION_UP, air);
+        buttons(8,0);
+        send(ACTION_DOWN, air);
+        advance(500);
         assertTrue(sensors.hasListener(activity.air));
         send(SECOND_DOWN, air, b);
         assertFalse(sensors.hasListener(activity.air));
@@ -505,6 +673,7 @@ public class OverlayTest {
     private void airSample(Sensor sensor, boolean moved) {
         var e = org.robolectric.shadows.ShadowSensorManager.createSensorEvent(4);
         e.sensor = sensor;
+        motionTime = Math.max(motionTime,SystemClock.elapsedRealtimeNanos());
         e.timestamp = motionTime += 20_000_000L;
         // Express the same rightward and downward excursion in the sensor
         // frame for each rotation. (rx, ry) is the screen's right edge.
@@ -660,11 +829,12 @@ public class OverlayTest {
         send(ACTION_DOWN,aim);
         try {
             assertTrue(root.air.isPressed());
+            advance(500);
             assertTrue(shadowOf(activity.getSystemService(SensorManager.class)).hasListener(activity.air));
             return airMotionAfterAnchor(sensor);
         } finally {
             send(ACTION_UP,aim);
-            assertTrue("A quick gyro movement must not click on release",frames.isEmpty());
+            assertTrue("Aiming must not click on release",frames.isEmpty());
         }
     }
 

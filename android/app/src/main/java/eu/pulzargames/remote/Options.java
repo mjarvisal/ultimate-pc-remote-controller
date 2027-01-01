@@ -148,7 +148,7 @@ final class Options {
         slider("Two-finger scrolling", "scrollSpeed");
         heading("Touchpad and air mouse");
         toggle("Left-handed thumb control", "left", false);
-        note("Tap the pointer for a left click. Hold to aim and slide your thumb to move the button. Lift to save its position.");
+        note("Tap to left-click. Hold for half a second to aim. After one second, slide the button to reposition it and lift to save.");
         action("Reset air mouse position", () -> a.controls.airButton.resetPosition());
         toggle("Aim with the phone’s top edge", "point", true);
         note("Hold the pointer button and point the top edge toward the screen. Release and hold again to re-centre. Turn off to steer by tilting instead.");

@@ -2,6 +2,7 @@ package eu.pulzargames.remote;
 
 import android.graphics.Rect;
 import android.os.Build;
+import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
@@ -9,7 +10,8 @@ import android.view.ViewConfiguration;
 
 /** One thumb can aim and reposition at the same time. Only a short, still press clicks. */
 final class AirButton implements View.OnTouchListener {
-    static final String LABEL = "Air mouse. Tap to left-click, hold to aim, drag to move button";
+    static final String LABEL = "Air mouse. Tap to left-click, hold half a second to aim, hold one second to reposition";
+    private static final int AIM_DELAY_MS = 500, DRAG_DELAY_MS = 1000;
     private static final String X = "airButtonX", Y = "airButtonY";
     private final MainActivity activity;
     private final Controls root;
@@ -17,8 +19,10 @@ final class AirButton implements View.OnTouchListener {
     private final AirButtonLayout bounds;
     private final int slop;
     private int pointer = -1;
-    private float grabX, grabY, downX, downY;
-    private boolean dragged, resized, online, listening;
+    private long pressedAt;
+    private float grabX, grabY;
+    private boolean dragged, resized, online, tap;
+    private final Runnable beginAim = this::beginAim;
 
     AirButton(MainActivity activity, Controls root) {
         this.activity = activity;
@@ -49,7 +53,7 @@ final class AirButton implements View.OnTouchListener {
             // is no longer valid, so wait for a fresh touch to move or click.
             resized = true;
             dragged = false;
-            activity.air.dismissTap();
+            dismissTap();
         }
         bounds.reset(left,top,right,bottom,size,homeX,homeY);
         bounds.exclude(root.menu);
@@ -79,8 +83,19 @@ final class AirButton implements View.OnTouchListener {
         activity.prefs.edit().putFloat(X,root.leftHanded ? 1-x : x).putFloat(Y,y).apply();
     }
 
+    void dismissTap() { tap = false; }
+
+    private void beginAim() {
+        if (pointer == -1 || !button.isPressed() || !button.hasWindowFocus()
+                || !activity.link.connected() || root.buttonMotion.configured() || root.virtualPad.engaged()) return;
+        tap = false;
+        if (!activity.air.start()) activity.toast("Gyroscope unavailable");
+    }
+
     void cancel() {
+        button.removeCallbacks(beginAim);
         pointer = -1;
+        tap = false;
         activity.air.stop();
         button.setPressed(false);
         if (dragged) root.requestLayout();
@@ -106,10 +121,16 @@ final class AirButton implements View.OnTouchListener {
             pointer = e.getPointerId(0);
             grabX = e.getX();
             grabY = e.getY();
-            downX = v.getLeft() + grabX;
-            downY = v.getTop() + grabY;
+            // Android can split this pointer from an older touch on the pad.
+            // Start both clocks at this finger's own down event.
+            pressedAt = e.getEventTime();
             online = activity.link.connected();
-            listening = online && activity.air.startPress(e.getEventTime());
+            tap = online;
+            if (online) {
+                long aimAt = pressedAt + AIM_DELAY_MS;
+                activity.link.pausePointerUntil(aimAt);
+                button.postDelayed(beginAim, Math.max(0, aimAt - SystemClock.uptimeMillis()));
+            }
             v.setPressed(true);
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
             return true;
@@ -128,22 +149,42 @@ final class AirButton implements View.OnTouchListener {
             return true;
         }
         if (action != MotionEvent.ACTION_MOVE && !up) return true;
-        // Child-local coordinates change after each move. Add the current
-        // origin before subtracting the original grab offset.
-        float x = v.getLeft()+e.getX(i), y = v.getTop()+e.getY(i);
-        if (!dragged && Math.hypot(x-downX,y-downY) > slop) {
-            dragged = true;
-            activity.air.dismissTap();
-        }
-        if (dragged) bounds.place(v,Math.round(x-grabX),Math.round(y-grabY));
+        long held = e.getEventTime() - pressedAt;
+        float x = e.getX(i), y = e.getY(i);
+        // Allow the thumb to settle anywhere on the button during a tap.
+        if (x < -slop || y < -slop || x >= v.getWidth()+slop || y >= v.getHeight()+slop)
+            dismissTap();
         if (up) {
-            boolean tap = !dragged && online && activity.air.canTap(e.getEventTime());
+            boolean click = tap && held < AIM_DELAY_MS;
             if (dragged) savePosition();
             else if (!online) root.pad.offlineHint();
-            else if (!tap && !listening) activity.toast("Gyroscope unavailable");
             cancel();
-            if (tap && activity.link.connected()) v.performClick();
+            if (click && activity.link.connected()) v.performClick();
+            return true;
         }
+
+        // Track the grab point, not the button, during the first second.
+        // A batched MOVE can contain samples from both sides of the deadline.
+        if (held < DRAG_DELAY_MS) {
+            grabX = x;
+            grabY = y;
+            return true;
+        }
+        if (!dragged) {
+            for (int h = e.getHistorySize()-1; h >= 0; h--) {
+                if (e.getHistoricalEventTime(h) - pressedAt < DRAG_DELAY_MS) {
+                    grabX = e.getHistoricalX(i,h);
+                    grabY = e.getHistoricalY(i,h);
+                    break;
+                }
+            }
+            if (Math.hypot(x-grabX,y-grabY) <= slop) return true;
+            dragged = true;
+            dismissTap();
+        }
+        // Only a MOVE can reposition the button. A finger lifting can shift
+        // the contact centroid by several pixels even during a steady hold.
+        bounds.place(v, v.getLeft()+Math.round(x-grabX), v.getTop()+Math.round(y-grabY));
         return true;
     }
 }

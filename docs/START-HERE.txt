@@ -1,12 +1,13 @@
-ULTIMATE PC REMOTE     Windows 0.1.0-dev.11 / Android controller dev.15
+ULTIMATE PC REMOTE     Windows 0.1.0-dev.11 / Android controller dev.16
 
 UPDATING FROM A PREVIOUS TEST
-Install Android controller dev.15 over dev.4 through dev.14. If Android
+Install Android controller dev.16 over dev.4 through dev.15. If Android
 shows PC Keyboard · Remote, the controller includes the keyboard.
 Only install PC Keyboard dev.10 separately for the standalone keyboard.
 
-Tap the pointer button to left-click. Hold to aim. Slide the button
-while holding it, then lift to save its position without clicking.
+Tap the pointer button to left-click. The cursor stays still for 500 ms
+from the press. Keep holding to aim. After a full second you can slide
+the button, then lift to save its position without clicking.
 To return to the original corner, choose Menu > Touchpad and air mouse
 > Reset air mouse position.
 

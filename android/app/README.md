@@ -23,7 +23,9 @@ The thumb target grows from 54 to 108 dp where space permits. With **Aim with th
 
 ### Air mouse button
 
-A quick tap sends a left click at the current Windows cursor. A hold starts aiming immediately. While holding, slide the button to a comfortable position and lift to save it. Aiming and dragging can happen together. Releasing after a drag or a deliberate aiming movement never clicks. To click while still aiming, tap the touchpad with a second finger.
+Tap and release within half a second for an immediate left click at the current Windows cursor. Relative mouse movement pauses for 500 ms from the initial press, even if you release sooner. The controller discards motion during this interval.
+
+Keep holding to aim. At 500 ms, the first fresh sensor reading sets the reference. After one full second, slide your thumb to reposition the button while aiming. Earlier thumb movement does not shift the button. Lift to save its position. Releasing after aiming or dragging does not click. To click while aiming, tap the touchpad with a second finger. Gamepad **HOLD** and **ZERO** actions have no delay.
 
 The initial corner follows **Left-handed thumb control**. A saved position scales with the available screen space and mirrors when you switch hands. The button moves clear of the keyboard, menu, pen, desktop preview and virtual controls. Temporary adjustments leave the saved position intact. **Menu → Touchpad and air mouse → Reset air mouse position** restores the original placement. The gamepad **HOLD** and **ZERO** buttons keep their own positions and actions.
 
@@ -54,8 +56,8 @@ Other phones retain the previous vertical direction in both orientations. Their 
 | Tap two or three fingers | Right or middle click |
 | Slide two fingers | Horizontal or vertical scroll |
 | Tap the pointer button | Left-click at the cursor |
-| Hold the pointer button and rotate the phone | Aim with the gyroscope |
-| Slide the pointer button and lift | Move it and save the position |
+| Hold the pointer button for 500 ms and rotate the phone | Aim with the gyroscope |
+| Hold the pointer button for one second, slide and lift | Move it and save the position |
 | Tap the bottom keyboard button | Show or hide the current Android keyboard |
 | Long-press the keyboard button | Choose an enabled keyboard |
 

@@ -1,12 +1,16 @@
 # Ultimate PC Remote
 
-**Windows 0.1.0-dev.11 · Android controller 0.1.0-dev.15 · Standalone keyboard dev.10 · Engineering preview · 1 January 2027**
+**Windows 0.1.0-dev.11 · Android controller 0.1.0-dev.16 · Standalone keyboard dev.10 · Engineering preview · 1 January 2027**
 
 Use an Android phone as a touchpad, air mouse, keyboard and zoomable touch surface for a signed-in Windows desktop. Start with one private network connection and a blank document on the PC. This development build has passed portable tests. Android UI, Windows APIs and physical radios still require device testing.
 
-## Add phone motion to a Bluetooth controller in dev.15
+## Air mouse timing in dev.16
 
-Install **UltimateRemote-0.1.0-dev.15.apk** over the previous controller. Keep your Windows host, keyboard and pairings.
+Install **UltimateRemote-0.1.0-dev.16.apk** over the previous controller. Keep your Windows host, keyboard and pairings.
+
+Tap the pointer button to left-click. Relative mouse movement pauses for the first 500 ms after pressing, even if you release sooner. Keep holding to aim from a fresh reference at 500 ms. After a full second, slide the button to reposition it. Only movement after that first second counts. Gamepad **HOLD** and **ZERO** remain immediate.
+
+## Add phone motion to a Bluetooth controller in dev.15
 
 Pair the controller with Android. Under **Menu → Game controller**, turn off **Virtual gamepad on touchpad**, then enable **Forward a connected gamepad** and **Mix phone gyro into connected gamepad**. Choose **Gyro profiles → Precision aim on LT → Apply**. Close the menu, move a stick and hold LT to aim with the phone. For racing, try **Steering wheel** and tap **ZERO** with the phone level in your hands.
 
@@ -14,7 +18,7 @@ Android combines phone motion with the physical controls before sending a single
 
 ## Movable air mouse button in dev.14
 
-Tap the pointer button for a left click. Hold to aim and slide your thumb to move the button while aiming. Lifting after a drag saves the position for next time without clicking. The button starts in the same corner as before. Use **Menu → Touchpad and air mouse → Reset air mouse position** to return it there. [Button behavior](android/app/README.md#air-mouse-button)
+Lifting after a drag saves the position for next time without clicking. The button starts in the same corner as before. Use **Menu → Touchpad and air mouse → Reset air mouse position** to return it there. [Button behavior](android/app/README.md#air-mouse-button)
 
 ## Galaxy Fold8 cover screen in dev.13
 
@@ -55,7 +59,7 @@ Only pair trusted phones. Any paired phone can become the desktop owner when hig
 
 See [gamepad setup and tests](windows/Package/README.md) for controller mapping, driver details and limitations.
 
-## Android controller dev.15
+## Android controller dev.16
 
 **To drive**, select Touchpad and enable **Virtual gamepad on touchpad**. Open **Gyro profiles → Steering wheel → Apply**. Hold the phone in landscape and tap **ZERO**. Rotate it like a steering wheel. Touch and tilt add together. Choose **Steering wheel + pedals** to also control the triggers with pitch. All players can use motion on their own Xbox controller. Gyro mouse follows desktop priority.
 
@@ -63,12 +67,12 @@ See [motion profiles and editor](docs/GYRO.md) for all eight presets, exact sens
 
 ![Android gamepad with steering and throttle](docs/screens/steering.png)
 
-Update the Android controller over dev.4 through dev.14 using the matching test certificate. Start listening in the Windows desktop app and choose **Connect** on Android.
+Update the Android controller over dev.4 through dev.15 using the matching test certificate. Start listening in the Windows desktop app and choose **Connect** on Android.
 
 | To try | Settings and behavior |
 | --- | --- |
 | Type into a Windows search box | Check **Keyboard hints** on Windows. Android **Follow Windows text focus** and **Send text while composing** default on. The host checks for focused editors including nested search controls. Tap the keyboard manually if the app exposes no usable signal. |
-| Air mouse | Tap the pointer button to left-click. Hold and slide it to reposition. Aim the top edge of the display at your cursor, hold the button and pivot the phone. Release to re-centre your hand. A new hold starts from the current cursor. Turn **Aim with the phone’s top edge** off to use tilt controls with the horizontal direction reversed from dev.5. |
+| Air mouse | Tap the pointer button to left-click. Hold one second before sliding it to reposition. Aim the top edge of the display at your cursor, hold the button and pivot the phone. Release to re-centre your hand. A new hold starts from the current cursor. Turn **Aim with the phone’s top edge** off to use tilt controls with the horizontal direction reversed from dev.5. |
 | Virtual controller | Choose **Xbox 360 (ViGEmBus)** before starting the Windows listener. On Android select **Touchpad** and enable **Virtual gamepad on touchpad**. Uncovered space works as a touchpad. Pressing a gamepad control cancels touchpad gestures and ordinary air-mouse aiming. Gamepad motion stays active. Opening the keyboard releases all virtual controls until it closes. [Gamepad mappings](windows/Package/README.md) |
 | Preview tuning | In either screen mode open **Menu → Preview FPS and resolution**. The first two sliders set the frame rate and maximum long edge. To investigate a border during Moonlight streaming, toggle **GDI compatibility** on Windows with **Share screen** enabled. |
 

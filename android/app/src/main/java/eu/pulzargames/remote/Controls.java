@@ -50,7 +50,7 @@ final class Controls extends ViewGroup {
             int i = e.getActionIndex();
             // The other finger can already click on the pad while aiming.
             if (action == MotionEvent.ACTION_POINTER_DOWN && air.isPressed())
-                ((MainActivity)getContext()).air.dismissTap();
+                airButton.dismissTap();
             if (virtualPad.hit(e.getX(i)-virtualPad.getLeft(), e.getY(i)-virtualPad.getTop())) {
                 // Older fingers keep their Android targets. Cancel them before
                 // the first gamepad report and wait for a fresh touch to resume.
