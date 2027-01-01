@@ -102,6 +102,8 @@ On Windows dev.7 or later select **Gamepad output → Xbox 360 (ViGEmBus)** befo
 
 **Forward a connected gamepad** accepts one USB or Bluetooth game controller connected to Android. Enable controller input on the host as well. Left and right sticks, triggers, D-pad, face buttons, stick clicks, shoulders, Start and Select are mapped. Device-specific layouts can differ.
 
+**Mix phone gyro into connected gamepad** adds the selected profile to the forwarded pad. This is off by default. With the virtual overlay off, enable forwarding, turn on mixing and choose a profile under **Gyro profiles**. Close the menu and press a controller button or move a stick. The air mouse button now shows **ZERO** or **HOLD**. The phone supplies the motion, so a controller without a gyroscope also works. [Bluetooth and USB setup](../../docs/GYRO.md#bluetooth-or-usb-gamepad)
+
 ## Verification
 
 Run `android/app/checks/run.sh` with JDK 17+ and `ANDROID_HOME` pointing to an SDK with Android platform 36. This JVM check exercises 10,000 crop/zoom transforms, 20,000 motion samples, 276 valid sensitivity settings, invalid input and 104 distinct virtual keys. Local ink checks cover fade timing, clear, cancellation, ten simultaneous contacts and 1,000 positions through zoom, pan and rotation. It does not exercise Android services, rendering or a Windows session.

@@ -28,7 +28,7 @@ final class AirButton implements View.OnTouchListener {
         slop = ViewConfiguration.get(activity).getScaledTouchSlop();
         button.setOnTouchListener(this);
         button.setOnClickListener(v -> {
-            if (root.virtualPad.motion.configured() || root.virtualPad.engaged()) return;
+            if (root.buttonMotion.configured() || root.virtualPad.engaged()) return;
             if (!activity.link.connected()) root.pad.offlineHint();
             else root.pad.clickButton(1);
         });
@@ -37,7 +37,8 @@ final class AirButton implements View.OnTouchListener {
     void layout(int left, int top, int right, int bottom, int homeX, int homeY) {
         int size = button.getMeasuredWidth();
         if (root.virtualPad.motion.configured()) {
-            // HOLD and ZERO belong to the gamepad profile.
+            // The overlay reserves its own centre position. A physical pad
+            // uses the saved thumb position for HOLD and ZERO.
             button.layout(homeX,homeY,homeX+size,homeY+size);
             return;
         }
@@ -88,7 +89,7 @@ final class AirButton implements View.OnTouchListener {
 
     @Override public boolean onTouch(View v, MotionEvent e) {
         int action = e.getActionMasked();
-        GamepadMotion motion = root.virtualPad.motion;
+        GamepadMotion motion = root.buttonMotion;
         if (motion.configured()) {
             if (action == MotionEvent.ACTION_DOWN) {
                 v.setPressed(true);

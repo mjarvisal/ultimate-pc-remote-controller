@@ -93,6 +93,38 @@ public class GyroEditorTest {
         return (Button)find(root(sheet),v -> v instanceof Button b && text.contentEquals(b.getText()));
     }
 
+    @Test public void connectedGyroIsOptInAndRespectsOverlayPriority() {
+        editor.dismiss();
+        a.options.show();
+        sheet = latest();
+        Switch hardware = (Switch)button("Forward a connected gamepad");
+        Switch mix = (Switch)button("Mix phone gyro into connected gamepad");
+        Switch overlay = (Switch)button("Virtual gamepad on touchpad");
+        assertFalse(mix.isChecked());
+        assertFalse(mix.isEnabled());
+        hardware.performClick();
+        assertTrue(mix.isEnabled());
+        mix.performClick();
+        overlay.performClick();
+        assertFalse(hardware.isEnabled());
+        assertFalse(mix.isEnabled());
+        overlay.performClick();
+        assertTrue(hardware.isEnabled());
+        assertTrue(mix.isEnabled());
+        assertTrue(mix.isChecked());
+        click("Gyro profiles  ·  Off");
+        AlertDialog picker = latest();
+        select(picker,"Profile","Precision aim on LT");
+        press(picker,BUTTON_POSITIVE);
+        assertNotNull(button("Gyro profiles  ·  Precision aim on LT"));
+        a.options.dismiss();
+        idle();
+        assertTrue(a.prefs.getBoolean("hardwareGyro",false));
+        assertTrue(a.prefs.getBoolean("gamepad",false));
+        assertFalse(a.prefs.getBoolean("virtualPad",true));
+        assertEquals("scope",saved().active().id);
+    }
+
     @Test public void foldDirectionsPersistIndependentlyAndKeepTheOldPortraitChoice() {
         editor.dismiss();
         ShadowBuild.setModel("SM-F971B");

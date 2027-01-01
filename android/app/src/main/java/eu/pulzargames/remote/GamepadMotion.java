@@ -9,7 +9,7 @@ import android.view.View;
 
 /** All motion samples and touch reports are processed on the same Android UI thread. */
 final class GamepadMotion implements SensorEventListener {
-    private final VirtualPad view;
+    private final View view;
     private final SensorManager sensors;
     private final GyroMixer mixer;
     private final MotionAxes axes = new MotionAxes();
@@ -21,14 +21,14 @@ final class GamepadMotion implements SensorEventListener {
     private long timestamp, lastEvent;
     private boolean watching;
 
-    GamepadMotion(VirtualPad view, Link link) {
+    GamepadMotion(View view, Link link) {
         this.view = view;
         this.link = link;
         sensors = view.getContext().getSystemService(SensorManager.class);
         mixer = new GyroMixer(new GyroMixer.Sink() {
             @Override public void report(int buttons,float lx,float ly,float rx,float ry,float lt,float rt) {
                 if (link.connected()) link.gamepad(buttons,lx,ly,rx,ry,lt,rt);
-                view.postInvalidateOnAnimation();
+                if (view instanceof VirtualPad) view.postInvalidateOnAnimation();
             }
             @Override public void move(int x, int y) {
                 if (link.connected()) link.move(x,y);

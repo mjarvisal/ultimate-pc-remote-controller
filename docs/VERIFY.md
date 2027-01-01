@@ -34,6 +34,12 @@ dotnet publish windows/Desktop/UltimateRemote.csproj -c Release -r win-x64 --sel
 dotnet publish windows/Service/UltimateRemoteRelay.csproj -c Release -r win-x64 --self-contained true -o out/Service
 ```
 
+## Dev.15 verification
+
+The hardware gamepad tests dispatch Android key and joystick events from a simulated controller and feed phone orientation samples through the registered sensor listeners. They decode the outgoing wire packets to check combined axes, buttons, clipping, activation, return to manual input and neutral reports. The settings test checks the opt-in switch, overlay priority and saving a gyro profile.
+
+For a physical check, pair the Bluetooth controller with Android and follow the [gyro setup](GYRO.md#bluetooth-or-usb-gamepad). In `joy.cpl`, hold the left stick slightly right, roll the phone further right and confirm the same axis changes. Tap ZERO to restore the stick value. Unplug or disconnect while holding a button and check that all controls return to neutral. Test Precision aim on LT and release LT while keeping the right stick partly deflected. The Android simulations do not exercise a physical controller, radio link or Windows driver.
+
 ## Dev.14 verification
 
 All 53 controller UI tests, both sets of 14 keyboard UI tests and the Android Java suites passed. The controller APK uses the same signing certificate and permissions as dev.13.

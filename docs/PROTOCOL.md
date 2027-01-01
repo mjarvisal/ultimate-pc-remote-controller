@@ -85,6 +85,8 @@ Each server path numbers responses independently, starting at 1. Response 128 me
 
 Dev.7 retains the dev.6 packet types. Live typing sends new UTF-8 suffixes with kind 5. Revisions erase the changed suffix via kind 6 Backspace pairs. IME Return and Tab use kind 6. The controller limits the reversible draft to 64 code points. Kind 130 sends a boolean on an eligibility change or renewed remote click in an eligible field. It carries no document content. Both virtual and physical gamepads use kind 11. The overlay emits a neutral report on release, mode change or keyboard presentation.
 
+Dev.15 can mix phone motion into the latest physical Bluetooth or USB controller state before encoding kind 11. Each update uses the original axes and button mask. There is no additional raw controller packet or second controller slot. An optional mouse mapping uses the existing kind 2 path. A sensor stall removes the motion contribution while controller removal clears the full state.
+
 ## Drawing preview channel
 
 The dev.7 controller and desktop keep the dev.3 media wire format. The media path uses the same listener, wire format, TLS 1.3, full key pins and random session ID as input. Status 1 and a kind 14 hello require an existing live TCP controller with the same identity and session. A new media socket replaces the previous one. Ready (128) is response 1. Each direction has independent, contiguous sequence numbers. Media never extends the control lease. A bad media sequence closes only that socket. With only Bluetooth, kind 15 can also travel on the control path and requests small JPEGs.

@@ -12,6 +12,7 @@ final class Controls extends ViewGroup {
     final VirtualPad virtualPad;
     final Icon menu, keyboard, air, pen;
     final AirButton airButton;
+    GamepadMotion buttonMotion;
     private final float d;
     boolean leftHanded;
 
@@ -23,6 +24,7 @@ final class Controls extends ViewGroup {
         addView(pad = new RemotePad(context, link));
         addView(virtualPad = new VirtualPad(context, link));
         virtualPad.setVisibility(GONE);
+        buttonMotion = virtualPad.motion;
         // A second finger can reach HOLD/ZERO even while the overlay owns another pointer.
         addView(air = new Icon(context, Kind.AIR, AirButton.LABEL));
         airButton = new AirButton(context, this);
@@ -142,7 +144,7 @@ final class Controls extends ViewGroup {
             p.setStrokeJoin(Paint.Join.ROUND);
             p.setStrokeWidth(1.8f);
             p.setStyle(Paint.Style.STROKE);
-            if (kind == Kind.AIR && virtualPad.motion.configured()) {
+            if (kind == Kind.AIR && buttonMotion.configured()) {
                 p.setColor(0xFF93E7D6);
                 c.drawCircle(0,-4,8,p);
                 c.drawCircle(0,-4,1.3f,p);
@@ -154,7 +156,7 @@ final class Controls extends ViewGroup {
                 p.setTextAlign(Paint.Align.CENTER);
                 p.setTypeface(Typeface.DEFAULT_BOLD);
                 p.setTextSize(6.6f);
-                c.drawText(virtualPad.motion.holdMode() ? "HOLD" : "ZERO",0,16,p);
+                c.drawText(buttonMotion.holdMode() ? "HOLD" : "ZERO",0,16,p);
             } else if (kind == Kind.MENU) {
                 for (int i = -6; i <= 6; i += 6) c.drawLine(-10, i, 10, i, p);
             } else if (kind == Kind.KEYS) {

@@ -102,9 +102,9 @@ final class GyroEditor {
             draft.selected = draft.profiles.get(i).id;
             render(true);
         });
-        label(body,off ? "Select a preset or create a profile to steer or aim with the virtual gamepad."
+        label(body,off ? "Select a preset or create a profile for the virtual gamepad or a connected controller."
                 : p.preset ? "Preset · Edit a copy to keep the original settings."
-                : "Custom profile · Applies to the virtual gamepad.", false);
+                : "Custom profile · Uses phone motion with the virtual gamepad or a connected controller.", false);
 
         if (custom < MAX_CUSTOM) {
             LinearLayout actions = row(body);
@@ -127,8 +127,8 @@ final class GyroEditor {
                 });
             }
             label(body,p.activation == Activation.HOLD
-                    ? "Hold the centre aim button to start from your current position. Release to stop."
-                    : "Motion starts from your current position. Tap the centre aim button to re-centre.",false);
+                    ? "Press HOLD to start from your current position. Release to stop."
+                    : "Motion starts from your current position. Tap ZERO to re-centre.",false);
             label(body,"Axis mappings  ·  " + p.routes.size() + " / " + MAX_ROUTES,true);
             if (p.routes.isEmpty()) label(body,"Add a mapping to send motion to a stick, trigger or mouse axis.",false);
             for (int i = 0; i < p.routes.size(); i++) mapping(p,i);

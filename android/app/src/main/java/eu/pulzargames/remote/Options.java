@@ -115,6 +115,22 @@ final class Options {
 
         heading("Game controller");
         Switch overlay = toggle("Virtual gamepad on touchpad", "virtualPad", false);
+        Switch hardware = toggle("Forward a connected gamepad", "gamepad", false);
+        Switch mix = toggle("Mix phone gyro into connected gamepad", "hardwareGyro", false);
+        Runnable updateGamepad = () -> {
+            hardware.setEnabled(!overlay.isChecked());
+            mix.setEnabled(hardware.isEnabled() && hardware.isChecked());
+        };
+        overlay.setOnCheckedChangeListener((v, checked) -> {
+            prefs.edit().putBoolean("virtualPad",checked).apply();
+            updateGamepad.run();
+        });
+        hardware.setOnCheckedChangeListener((v, checked) -> {
+            prefs.edit().putBoolean("gamepad",checked).apply();
+            updateGamepad.run();
+        });
+        updateGamepad.run();
+        note("For a Bluetooth or USB controller, turn off the virtual gamepad and enable forwarding. To add phone motion, enable mixing, choose a gyro profile and move a stick to start.");
         Button profiles = action("Gyro profiles  ·  " + GyroProfiles.load(prefs).active().name, () -> {});
         profiles.setOnClickListener(v -> {
             gyroEditor = new GyroEditor(a, () ->
@@ -122,14 +138,8 @@ final class Options {
             gyroEditor.show();
         });
         toggle("Lock orientation for gamepad gyro", "lockGyroOrientation", false);
-        note("Select a motion profile for the virtual pad. Tap ZERO to recenter or press HOLD for hold profiles. Use landscape before locking orientation for racing.");
-        Switch hardware = toggle("Forward a connected gamepad", "gamepad", false);
-        hardware.setEnabled(!overlay.isChecked());
-        overlay.setOnCheckedChangeListener((v, checked) -> {
-            prefs.edit().putBoolean("virtualPad",checked).apply();
-            hardware.setEnabled(!checked);
-        });
-        note("Choose Xbox 360 (ViGEmBus) on Windows for one controller per phone. The overlay takes priority over USB or Bluetooth gamepads. Touch empty space to use the touchpad. Opening the keyboard pauses the overlay.");
+        note("Tap ZERO to recenter or press HOLD for hold profiles. For a controller, try Precision aim on LT or Steering wheel. Choose Off to disable gyro.");
+        note("Choose Xbox 360 (ViGEmBus) on Windows for one controller per phone. The virtual gamepad takes priority. Opening the keyboard pauses gamepad input.");
 
         heading("Sensitivity");
         note("Drag a slider or tap its percentage to enter an exact value from 25% to 300%. Reset restores 100%.");

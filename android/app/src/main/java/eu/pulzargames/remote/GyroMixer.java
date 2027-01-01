@@ -3,7 +3,7 @@ package eu.pulzargames.remote;
 import java.util.Arrays;
 import static eu.pulzargames.remote.GyroProfile.*;
 
-/** Mix from the original touch report every time. Never feed an augmented
+/** Mix from the original touch or physical controller report every time. Never feed an augmented
  * trigger back into an activation condition or integrate prior stick output. */
 final class GyroMixer implements VirtualPadState.Output {
     interface Sink extends VirtualPadState.Output { void move(int x, int y); }

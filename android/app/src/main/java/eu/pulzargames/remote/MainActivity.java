@@ -18,7 +18,7 @@ public final class MainActivity extends Activity implements Link.Listener {
     HardwarePad gamepad;
     AirMouse air;
     private GyroProfile gyroProfile;
-    private boolean orientationLocked, sensorMissing;
+    private boolean orientationLocked, sensorMissing, forwardGamepad, hardwareGyro;
     Options options;
     String lastStatus = "Disconnected";
     private boolean foreground, imeOpen, opening, automatic, pendingHint, virtualEnabled;
@@ -34,7 +34,7 @@ public final class MainActivity extends Activity implements Link.Listener {
         link = new Link(this, this);
         controls = new Controls(this, link);
         air = new AirMouse(controls, link);
-        gamepad = new HardwarePad(link);
+        gamepad = new HardwarePad(this);
         options = new Options(this);
         // Keep the paired PC's desktop and pairing data out of screenshots and recent tasks.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -78,7 +78,8 @@ public final class MainActivity extends Activity implements Link.Listener {
         air.loadDirections(prefs);
         virtualEnabled = prefs.getBoolean("virtualPad", false);
         gyroProfile = GyroProfiles.load(prefs).active();
-        gamepad.enabled = !virtualEnabled && prefs.getBoolean("gamepad", false);
+        forwardGamepad = !virtualEnabled && prefs.getBoolean("gamepad", false);
+        hardwareGyro = prefs.getBoolean("hardwareGyro", false);
         refreshOverlay();
         if (!prefs.getBoolean("autoIme", true)) pendingHint = false;
         RemotePad pad = controls.pad;
@@ -95,8 +96,10 @@ public final class MainActivity extends Activity implements Link.Listener {
 
     void refreshOverlay() {
         boolean overlay = virtualEnabled && controls.pad.mode == RemotePad.Mode.PAD && link.connected();
-        boolean profile = overlay && gyroProfile != null && !gyroProfile.routes.isEmpty();
-        boolean use = profile && !imeOpen && !opening && canControl();
+        boolean hasProfile = gyroProfile != null && !gyroProfile.routes.isEmpty();
+        boolean ready = !imeOpen && !opening && canControl();
+        boolean use = overlay && hasProfile && ready;
+        gamepad.configure(forwardGamepad && ready, hardwareGyro && hasProfile ? gyroProfile : null);
         GamepadMotion motion = controls.virtualPad.motion;
         boolean wasConfigured = motion.configured();
         if (!use && wasConfigured) {
@@ -113,15 +116,23 @@ public final class MainActivity extends Activity implements Link.Listener {
             } else sensorMissing = false;
         }
         if (wasConfigured != motion.configured()) controls.requestLayout();
-        controls.air.setContentDescription(!motion.configured() ? AirButton.LABEL :
-                motion.holdMode() ? "Hold for gamepad motion" : "Recenter gamepad motion");
-        controls.air.invalidate();
-        boolean lock = foreground && profile && prefs.getBoolean("lockGyroOrientation",false);
+        updateMotionButton();
+        // Keep the steering orientation through a menu or keyboard pause.
+        boolean useProfile = overlay || (forwardGamepad && hardwareGyro && link.connected());
+        boolean lock = foreground && useProfile && hasProfile && prefs.getBoolean("lockGyroOrientation",false);
         if (lock != orientationLocked) {
             orientationLocked = lock;
             setRequestedOrientation(lock ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LOCKED
                     : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         }
+    }
+
+    void updateMotionButton() {
+        GamepadMotion motion = gamepad.motion.configured() ? gamepad.motion : controls.virtualPad.motion;
+        controls.buttonMotion = motion;
+        controls.air.setContentDescription(!motion.configured() ? AirButton.LABEL :
+                motion.holdMode() ? "Hold for gamepad motion" : "Recenter gamepad motion");
+        controls.air.invalidate();
     }
 
     void imeVisibility(boolean visible) {
@@ -183,7 +194,7 @@ public final class MainActivity extends Activity implements Link.Listener {
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (canControl()) {
-            if (gamepad.key(e)) return true;
+            if ((forwardGamepad || virtualEnabled) && gamepad.key(e)) return true;
             if (e.getDeviceId() > 0 && e.isFromSource(InputDevice.SOURCE_KEYBOARD)
                     && !e.isSystem() && RemoteInput.forward(link, e)) return true;
         }
@@ -204,6 +215,7 @@ public final class MainActivity extends Activity implements Link.Listener {
         controls.virtualPad.reset();
         controls.pad.cancelContacts();
         gamepad.reset();
+        updateMotionButton();
         if (link.connected()) link.reset();
     }
 

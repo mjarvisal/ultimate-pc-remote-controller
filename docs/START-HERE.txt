@@ -1,7 +1,7 @@
-ULTIMATE PC REMOTE     Windows 0.1.0-dev.11 / Android controller dev.14
+ULTIMATE PC REMOTE     Windows 0.1.0-dev.11 / Android controller dev.15
 
 UPDATING FROM A PREVIOUS TEST
-Install Android controller dev.14 over dev.4 through dev.13. If Android
+Install Android controller dev.15 over dev.4 through dev.14. If Android
 shows PC Keyboard · Remote, the controller includes the keyboard.
 Only install PC Keyboard dev.10 separately for the standalone keyboard.
 
@@ -59,7 +59,17 @@ MULTIPLE PHONES AND XBOX GAMEPADS
    slots. Windows and games determine player order independently.
    See windows/Package/README.md for driver and testing details.
 
-GAMEPAD GYRO ON ANDROID DEV.7 AND LATER
+PHONE GYRO WITH A BLUETOOTH OR USB GAMEPAD ON ANDROID DEV.15
+1. Connect the controller to Android. Under Game controller, turn off
+   Virtual gamepad on touchpad. Enable Forward a connected gamepad and
+   Mix phone gyro into connected gamepad.
+2. Choose Gyro profiles > Precision aim on LT > Apply. Close the menu.
+   Move a stick, hold LT and turn the phone to adjust right-stick aim.
+3. For racing choose Steering wheel. Move a stick, then tap ZERO in your
+   normal grip. Roll the phone to steer alongside your physical stick.
+   Turning mixing off restores ordinary controller forwarding.
+
+VIRTUAL GAMEPAD GYRO ON ANDROID DEV.7 AND LATER
 1. Select Touchpad and turn on Virtual gamepad on touchpad.
 2. Open Gyro profiles > Steering wheel > Apply. Hold the phone in
    landscape. You can enable Lock orientation for gamepad gyro.
