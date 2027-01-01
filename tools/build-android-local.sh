@@ -16,8 +16,10 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 case "${1:-all}" in
     app|standalone) modules=("$1") ;;
+    hybrid) modules=(app) ;;
+    tv) modules=(app) ;;
     all) modules=(standalone app) ;;
-    *) echo "Usage: $0 [app|standalone|all]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [hybrid|tv|app|standalone|all]" >&2; exit 2 ;;
 esac
 test_key="${REMOTE_TEST_KEYSTORE:-$HOME/.android/ultimate-pc-remote-test.p12}"
 if [[ ! -f "$test_key" ]]; then
@@ -32,16 +34,22 @@ if [[ ! -s "$test_key.pass" ]]; then
     exit 1
 fi
 lib=android/keyboard/src/main
-aapt2 compile --dir "$lib/res" -o "$work/keyboard.zip"
+if [[ ${1:-all} != tv ]]; then aapt2 compile --dir "$lib/res" -o "$work/keyboard.zip"; fi
 for module in "${modules[@]}"; do
-    echo "Building $module"
+    variant=main
     src="android/$module/src/main"
     build="$work/$module"
-    out="$project/android/$module/build/outputs/apk/debug"
+    out="$project/android/$module/build"
+    if [[ ${1:-all} == tv ]]; then
+        variant=tv
+        out="$out/tv"
+    fi
+    echo "Building $module ($variant)"
+    out="$out/outputs/apk/debug"
     mkdir -p "$build"/{r,classes,dex} "$out"
     # This project has a single library, fully qualified component names and no
     # manifest placeholders. Merge library components with a matching app override.
-    python3 - "$module" "$build/AndroidManifest.xml" <<'PY'
+    python3 - "$module" "$build/AndroidManifest.xml" "$variant" <<'PY'
 import re, sys, pathlib, xml.etree.ElementTree as ET
 module = pathlib.Path('android') / sys.argv[1]
 android = "http://schemas.android.com/apk/res/android"
@@ -54,15 +62,16 @@ def value(prop):
     if not match:
         raise ValueError(f"Cannot determine {prop} in {module}")
     return match.group(1)
-manifest = ET.parse(module / 'src/main/AndroidManifest.xml')
+variant = sys.argv[3]
+manifest = ET.parse(module / 'src' / variant / 'AndroidManifest.xml')
 root = manifest.getroot()
-root.set("package", value("applicationId"))
+root.set("package", value("applicationId") + (value("applicationIdSuffix") if variant == "tv" else ""))
 root.set(a("versionCode"), value("versionCode"))
 root.set(a("versionName"), value("versionName"))
 root.insert(0, ET.Element("uses-sdk", {a("minSdkVersion"):value("minSdk"), a("targetSdkVersion"):value("targetSdk")}))
 app = root.find("application")
-library = ET.parse('android/keyboard/src/main/AndroidManifest.xml').getroot()
-for component in library.find("application"):
+components = [] if variant == "tv" else ET.parse('android/keyboard/src/main/AndroidManifest.xml').find("application")
+for component in components:
     prior = next((el for el in app if el.tag == component.tag and el.get(a("name")) == component.get(a("name"))), None)
     if prior is None:
         app.append(component)
@@ -72,25 +81,35 @@ for component in library.find("application"):
         prior.extend(component)
 manifest.write(sys.argv[2], encoding="utf-8", xml_declaration=True)
 PY
-    overlays=()
+    resources=()
+    sources=("$build/r")
+    if [[ $variant == tv ]]; then
+        sources+=("android/app/src/tv/java")
+        while IFS= read -r name || [[ -n "$name" ]]; do
+            sources+=("$src/java/eu/pulzargames/remote/$name")
+        done < android/app/tv-sources.txt
+    else
+        resources+=(--extra-packages eu.pulzargames.keyboard "$work/keyboard.zip")
+        if [[ -d "$lib/assets" ]]; then resources+=(-A "$lib/assets"); fi
+        sources+=("$lib/java")
+        if [[ -d "$src/java" ]]; then sources+=("$src/java"); fi
+    fi
     if [[ -d "$src/res" ]]; then
         aapt2 compile --dir "$src/res" -o "$build/app.zip"
-        overlays=(-R "$build/app.zip")
+        resources+=(-R "$build/app.zip")
     fi
-    if [[ -d "$lib/assets" ]]; then overlays+=(-A "$lib/assets"); fi
-    if [[ -d "$src/assets" ]]; then overlays+=(-A "$src/assets"); fi
+    if [[ -d "$src/assets" ]]; then resources+=(-A "$src/assets"); fi
     aapt2 link -I "$platform" --manifest "$build/AndroidManifest.xml" \
-        --java "$build/r" --extra-packages eu.pulzargames.keyboard --auto-add-overlay \
-        "$work/keyboard.zip" "${overlays[@]}" -o "$build/base.apk"
-    sources=("$lib/java" "$build/r")
-    if [[ -d "$src/java" ]]; then sources+=("$src/java"); fi
+        --java "$build/r" --auto-add-overlay "${resources[@]}" -o "$build/base.apk"
     dependencies=()
     classpath="$platform"
-    if [[ "$module" == app ]]; then
+    if [[ "$module" == app && $variant == main ]]; then
         zxing="$project/android/app/libs/core-3.5.3.jar"
         echo "8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82  $zxing" | sha256sum --check
         dependencies+=("$zxing")
         classpath="$classpath:$zxing"
+    fi
+    if [[ "$module" == app ]]; then
         source "$project/tools/tv-dependencies.sh"
         dependencies+=("${tv_jars[@]}")
         for jar in "${tv_jars[@]}"; do classpath="$classpath:$jar"; done

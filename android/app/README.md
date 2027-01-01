@@ -1,10 +1,25 @@
 # Ultimate PC Remote for Android
 
-The controller requires Android 10 or later. The included keyboard is optional. Configure it before pairing because opening another activity closes the remote session.
+Both modes require Android 10 or later. The hybrid includes an optional PC keyboard. Configure it before pairing because opening another activity closes the remote session.
+
+## Build modes
+
+Run Gradle from the `android` directory on `feature/tv-remote-0.6.0`. Omitting `-PremoteMode` selects the hybrid. The two apps can coexist and keep separate device pairings and preferences.
+
+| Mode | Command | Debug APK |
+| --- | --- | --- |
+| PC and TV | `./gradlew :app:assembleDebug -PremoteMode=hybrid` | `app/build/outputs/apk/debug/app-debug.apk` |
+| TV only | `./gradlew :app:assembleDebug -PremoteMode=tv` | `app/build/tv/outputs/apk/debug/app-debug.apk` |
+
+For a direct SDK build from the repository root, run `tools/build-android-local.sh hybrid` or `tools/build-android-local.sh tv`. After building both, run `python3 tools/check-android-modes.py` to verify the APK contents. Run `android/keyboard/checks/robolectric/run.sh --fetch --tv` for the TV launcher and session tests or replace `--tv` with `--remote` for hybrid tests.
 
 ## TV Remote
 
-Tap the top-left TV icon to control an LG webOS or Samsung Tizen TV on your local network. With both a PC and TV connected, tap for quick controls or hold for the full remote. You can opt in to hardware volume keys in the full remote. See [TV setup, controls and limitations](../../docs/TV.md).
+**Ultimate TV Remote** (`eu.pulzargames.remote.tv`) opens directly into the TV controls. The first launch offers TV discovery and manual IP entry. This build uses `src/tv` and the shared classes listed in `tv-sources.txt`. It excludes the PC transport, keyboard service, QR scanner, and camera and Bluetooth permissions.
+
+**Ultimate PC Remote** (`eu.pulzargames.remote`) is the hybrid. Tap the top-left TV icon to control an LG webOS or Samsung Tizen TV on your local network. With both a PC and TV connected, tap for quick controls or hold for the full remote.
+
+Both apps can route hardware volume keys to the TV. See [TV setup, controls and limitations](../../docs/TV.md). The PC instructions below apply to the hybrid.
 
 ## Connect a Windows PC
 

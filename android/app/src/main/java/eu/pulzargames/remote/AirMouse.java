@@ -49,10 +49,6 @@ final class AirMouse implements SensorEventListener {
     float gain;
     boolean point = true;
 
-    AirMouse(View owner, Link link) {
-        this(owner, link::connected, link::move);
-    }
-
     AirMouse(View owner, BooleanSupplier connected, MotionSink target) {
         display = owner;
         this.connected = connected;

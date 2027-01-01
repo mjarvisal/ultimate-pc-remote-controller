@@ -1,10 +1,13 @@
 package eu.pulzargames.remote;
 
+import android.content.SharedPreferences;
 import android.view.*;
+import android.widget.Toast;
 
 /** Only this surface targets the TV. No synthesized motion passes through the PC's Link. */
 final class TvNavigation implements View.OnTouchListener {
-    private final MainActivity a;
+    private final float scrollGain, pointerGain;
+    private final boolean naturalScroll;
     private final TvClient client;
     private final AirMouse aim;
     private final int slop;
@@ -13,19 +16,21 @@ final class TvNavigation implements View.OnTouchListener {
     private boolean moved, multi, aiming;
     private final Runnable begin;
 
-    TvNavigation(MainActivity activity, TvClient client, View pad, View hold) {
-        this.a = activity;
+    TvNavigation(SharedPreferences prefs, TvClient client, View pad, View hold) {
+        scrollGain = prefs.getInt("scrollSpeed", 100) / 100f;
+        pointerGain = prefs.getInt("speed", 100) / 100f;
+        naturalScroll = prefs.getBoolean("scroll", true);
         this.client = client;
         this.hold = hold;
-        slop = ViewConfiguration.get(a).getScaledTouchSlop();
+        slop = ViewConfiguration.get(pad.getContext()).getScaledTouchSlop();
         aim = new AirMouse(hold, () -> client.pointerReady && hold.hasWindowFocus(), client::move);
         begin = () -> {
             if (!hold.isPressed() || !hold.hasWindowFocus() || !client.pointerReady) return;
             aiming = true;
-            aim.point = a.prefs.getBoolean("point", true);
-            aim.gain = a.prefs.getInt("gyro", 100) / 100f;
-            aim.loadDirections(a.prefs);
-            if (!aim.start()) a.toast("No motion sensor. Use the touchpad.");
+            aim.point = prefs.getBoolean("point", true);
+            aim.gain = prefs.getInt("gyro", 100) / 100f;
+            aim.loadDirections(prefs);
+            if (!aim.start()) Toast.makeText(hold.getContext(), "No motion sensor. Use the touchpad.", Toast.LENGTH_SHORT).show();
         };
         hold.setOnTouchListener((v, e) -> {
             switch (e.getActionMasked()) {
@@ -72,9 +77,9 @@ final class TvNavigation implements View.OnTouchListener {
                 boolean up = e.getActionMasked() == MotionEvent.ACTION_UP;
                 if (multi) {
                     if (e.getPointerCount() == 2 && client.pointerReady) {
-                        scroll += (y - e.getY()) * a.controls.pad.scrollGain;
-                        if (Math.abs(scroll) >= a.dp(14)) {
-                            client.scroll((scroll > 0) == a.controls.pad.naturalScroll ? 1 : -1);
+                        scroll += (y - e.getY()) * scrollGain;
+                        if (Math.abs(scroll) >= Math.round(14 * v.getResources().getDisplayMetrics().density)) {
+                            client.scroll((scroll > 0) == naturalScroll ? 1 : -1);
                             scroll = 0;
                         }
                         y = e.getY();
@@ -84,7 +89,7 @@ final class TvNavigation implements View.OnTouchListener {
                 } else {
                     moved = true;
                     if (client.pointerReady) {
-                        float gain = a.controls.pad.pointerGain;
+                        float gain = pointerGain;
                         int mx = Math.round((e.getX()-x)*gain);
                         int my = Math.round((e.getY()-y)*gain);
                         if (mx != 0 || my != 0) {

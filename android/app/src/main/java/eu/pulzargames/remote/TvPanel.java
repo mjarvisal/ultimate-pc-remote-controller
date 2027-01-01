@@ -1,11 +1,15 @@
 package eu.pulzargames.remote;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -14,6 +18,7 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import org.json.JSONArray;
 
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
@@ -25,9 +30,13 @@ final class TvPanel {
     private static final int BG = 0xff0c1117, SHELL = 0xff1c2833, LIGHT = 0xfff7fafc,
             MINT = 0xff93e7d6, SUB = 0xffb1c2cf, DEEP = 0xff0c2522;
     private static final String VOLUME = "tvVolumeKeys";
-    private final MainActivity a;
+    private final Activity a;
+    private final SharedPreferences prefs;
+    private final Handler ui = new Handler(Looper.getMainLooper());
     private final TvClient client;
-    private final LinearLayout quick;
+    private View trigger;
+    private LinearLayout quick;
+    private boolean attached;
     private Dialog panel;
     private AlertDialog editor, pin;
     private LinearLayout primary, secondary, extras, body, chooser;
@@ -42,27 +51,34 @@ final class TvPanel {
     private String pane = "Favorites";
     private final Map<String,Button> tabs = new LinkedHashMap<>();
 
-    TvPanel(MainActivity activity) {
+    TvPanel(Activity activity, SharedPreferences prefs) {
         a = activity;
-        client = new TvClient(a, () -> a.controls.post(this::changed));
-        quick = a.controls.tvQuick;
+        this.prefs = prefs;
+        client = new TvClient(a, () -> ui.post(this::changed));
+    }
+
+    private int dp(int units) { return Math.round(units * a.getResources().getDisplayMetrics().density); }
+
+    void bindQuickControls(View trigger, LinearLayout bar, BooleanSupplier allowQuick, Runnable openRemote) {
+        this.trigger = trigger;
+        quick = bar;
         quick.setBackground(round(BG, 18));
         quick.setGravity(Gravity.CENTER);
         quick.setClickable(true); // Do not leak taps in the gaps to Windows.
-        a.controls.tv.setOnClickListener(v -> {
+        trigger.setOnClickListener(v -> {
             if (quick.getVisibility() == View.VISIBLE) hideQuick();
-            else if (client.connected && a.link.connected()) quick.setVisibility(View.VISIBLE);
-            else a.showTV();
+            else if (client.connected && allowQuick.getAsBoolean()) quick.setVisibility(View.VISIBLE);
+            else openRemote.run();
         });
-        a.controls.tv.setOnLongClickListener(v -> { a.showTV(); return true; });
+        trigger.setOnLongClickListener(v -> { openRemote.run(); return true; });
         equal(quick, key("−", "VOLDOWN", "TV volume down"), key("Mute", "MUTE"),
                 key("+", "VOLUP", "TV volume up"), key("Input", "SOURCE"),
-                button("TV", a::showTV));
+                button("TV", openRemote));
         changed();
     }
 
-    private void hideQuick() { quick.setVisibility(View.INVISIBLE); }
-    boolean showing() { return panel != null && panel.isShowing(); }
+    private void hideQuick() { if (quick != null) quick.setVisibility(View.INVISIBLE); }
+    boolean showing() { return attached || (panel != null && panel.isShowing()); }
 
     void pause() {
         paused = true;
@@ -82,6 +98,8 @@ final class TvPanel {
 
     void close() {
         closed = true;
+        attached = false;
+        ui.removeCallbacksAndMessages(null);
         stopAim();
         if (editor != null) editor.dismiss();
         if (panel != null) panel.dismiss();
@@ -89,7 +107,7 @@ final class TvPanel {
     }
 
     boolean volumeKey(KeyEvent event) {
-        if (paused || !client.connected || !a.prefs.getBoolean(VOLUME, false)) return false;
+        if (paused || !client.connected || !prefs.getBoolean(VOLUME, false)) return false;
         String action = switch (event.getKeyCode()) {
             case KeyEvent.KEYCODE_VOLUME_UP -> "VOLUP";
             case KeyEvent.KEYCODE_VOLUME_DOWN -> "VOLDOWN";
@@ -105,9 +123,17 @@ final class TvPanel {
         return true;
     }
 
-    private void stopAim() { if (navigation != null) navigation.stop(); }
+    void stopAim() { if (navigation != null) navigation.stop(); }
 
-    void open() {
+    // TV-only uses the Activity window directly. The hybrid opens the same
+    // controls in a dialog so the underlying gamepad can regain focus.
+    void attach() {
+        a.setContentView(build(a.getWindow(), null));
+        attached = true;
+        ready();
+    }
+
+    void open(String backLabel) {
         if (showing() || paused || closed) return;
         hideQuick();
         panel = new Dialog(a, android.R.style.Theme_Material_NoActionBar) {
@@ -121,11 +147,25 @@ final class TvPanel {
             }
         };
         Window window = panel.getWindow();
+        panel.setContentView(build(window, backLabel));
+        panel.setOnDismissListener(d -> {
+            channelSequence++;
+            stopAim();
+            navigation = null;
+            tabs.clear();
+            panel = null;
+        });
+        panel.show();
+        window.setLayout(MATCH_PARENT, MATCH_PARENT);
+        ready();
+    }
+
+    private View build(Window window, String backLabel) {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         LinearLayout root = column();
         root.setBackgroundColor(BG);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
-        int p = a.dp(8);
+        int p = dp(8);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             android.graphics.Insets safe = insets.getSystemWindowInsets();
             v.setPadding(p+safe.left, safe.top, p+safe.right, safe.bottom+p);
@@ -133,12 +173,12 @@ final class TvPanel {
         });
         if (android.os.Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false);
         LinearLayout head = row();
-        head.addView(button("‹  PC", () -> panel.dismiss()), a.dp(66), WRAP_CONTENT);
+        if (backLabel != null) head.addView(button(backLabel, panel::dismiss), dp(66), WRAP_CONTENT);
         device = button("Choose TV", this::choose);
         device.setSingleLine(true);
         device.setEllipsize(TextUtils.TruncateAt.END);
         head.addView(device, weighted());
-        head.addView(power = button("Power", this::power), a.dp(74), WRAP_CONTENT);
+        head.addView(power = button("Power", this::power), dp(74), WRAP_CONTENT);
         root.addView(head);
         status = label("", 13, SUB);
         status.setMaxLines(3);
@@ -150,7 +190,7 @@ final class TvPanel {
             @Override protected void onMeasure(int ws, int hs) {
                 int width = MeasureSpec.getSize(ws);
                 if (body == this && primary != null && secondary != null) {
-                    int column = width >= a.dp(600) ? Math.min(width/2, a.dp(480)) : 0;
+                    int column = width >= dp(600) ? Math.min(width/2, dp(480)) : 0;
                     if (column != columnWidth) reflow(column);
                 }
                 super.onMeasure(ws,hs);
@@ -160,21 +200,15 @@ final class TvPanel {
         body.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         root.addView(body, MATCH_PARENT, 0);
         ((LinearLayout.LayoutParams)body.getLayoutParams()).weight = 1;
-        panel.setContentView(root);
         primary = column();
         secondary = column();
         remoteControls();
         tools();
         reflow(0);
-        panel.setOnDismissListener(d -> {
-            channelSequence++;
-            stopAim();
-            navigation = null;
-            tabs.clear();
-            panel = null;
-        });
-        panel.show();
-        window.setLayout(MATCH_PARENT, MATCH_PARENT);
+        return root;
+    }
+
+    private void ready() {
         changed();
         if (!client.connected && !client.busy) {
             if (!client.saved.isEmpty()) client.resumeLast();
@@ -204,7 +238,7 @@ final class TvPanel {
         LinearLayout deck = row();
         LinearLayout volume = rocker("VOL", key("+","VOLUP","Volume up"), key("−","VOLDOWN","Volume down"));
         LinearLayout channel = rocker("CH", key("▲","CHUP","Channel up"), key("▼","CHDOWN","Channel down"));
-        deck.addView(volume, a.dp(52), MATCH_PARENT);
+        deck.addView(volume, dp(52), MATCH_PARENT);
         FrameLayout center = new FrameLayout(a);
         LinearLayout wheel = column();
         wheel.setBackground(round(SHELL, 110));
@@ -212,7 +246,7 @@ final class TvPanel {
         Button ok = button("OK", () -> send("OK"));
         highlight(ok, true);
         ok.setBackground(ripple(MINT, 44));
-        int size = a.dp(52);
+        int size = dp(52);
         wheel.addView(key("▲","UP","Up"), size, size);
         LinearLayout middle = row();
         equal(middle, key("◀","LEFT","Left"), ok, key("▶","RIGHT","Right"));
@@ -222,12 +256,12 @@ final class TvPanel {
         surface = button("", this::click);
         center.addView(surface, MATCH_PARENT, MATCH_PARENT);
         deck.addView(center, new LinearLayout.LayoutParams(0, MATCH_PARENT, 1));
-        deck.addView(channel, a.dp(52), MATCH_PARENT);
-        primary.addView(deck, MATCH_PARENT, a.dp(182));
+        deck.addView(channel, dp(52), MATCH_PARENT);
+        primary.addView(deck, MATCH_PARENT, dp(182));
         switchPad = button("", () -> { touch = !touch; updateNavigation(); });
         aim = button("Hold to aim", this::click);
         aim.setContentDescription("Air mouse. Tap to click or hold half a second to point");
-        navigation = new TvNavigation(a, client, surface, aim);
+        navigation = new TvNavigation(prefs, client, surface, aim);
         primary.addView(buttons(switchPad, aim));
         primary.addView(buttons(key("Back","BACK"),key("Home","HOME"),key("Source","SOURCE")));
         primary.addView(buttons(key("Mute","MUTE"),key("Play","PLAY"),key("Pause","PAUSE"),key("Stop","STOP")));
@@ -248,9 +282,9 @@ final class TvPanel {
     private LinearLayout rocker(String name, Button up, Button down) {
         LinearLayout rocker = column();
         rocker.setGravity(Gravity.CENTER);
-        rocker.addView(up, MATCH_PARENT, a.dp(60));
+        rocker.addView(up, MATCH_PARENT, dp(60));
         rocker.addView(label(name,12,SUB));
-        rocker.addView(down, MATCH_PARENT, a.dp(60));
+        rocker.addView(down, MATCH_PARENT, dp(60));
         return rocker;
     }
 
@@ -264,9 +298,9 @@ final class TvPanel {
         route.setText("Phone volume keys control TV");
         route.setTextSize(14);
         route.setTextColor(LIGHT);
-        route.setMinHeight(a.dp(52));
-        route.setChecked(a.prefs.getBoolean(VOLUME,false));
-        route.setOnCheckedChangeListener((v,on) -> a.prefs.edit().putBoolean(VOLUME,on).apply());
+        route.setMinHeight(dp(52));
+        route.setChecked(prefs.getBoolean(VOLUME,false));
+        route.setOnCheckedChangeListener((v,on) -> prefs.edit().putBoolean(VOLUME,on).apply());
         secondary.addView(route);
         secondary.addView(buttons(button("Manage TVs", this::choose),
                 connection = button("Connect", this::toggleConnection)));
@@ -281,9 +315,11 @@ final class TvPanel {
 
     private void changed() {
         if (closed || paused) return;
-        a.controls.tv.setSelected(client.connected);
-        a.controls.tv.setContentDescription(client.connected ?
-                "TV controls. Hold for full TV Remote" : "TV Remote");
+        if (trigger != null) {
+            trigger.setSelected(client.connected);
+            trigger.setContentDescription(client.connected ?
+                    "TV controls. Hold for full TV Remote" : "TV Remote");
+        }
         if (!client.connected) { hideQuick(); channelSequence++; }
         if (!showing()) return;
         TvClient.Device current = client.selected;
@@ -319,7 +355,7 @@ final class TvPanel {
 
     private boolean online() {
         if (client.connected) return true;
-        a.toast(client.busy ? client.status : "Choose a connected TV first");
+        Toast.makeText(a, client.busy ? client.status : "Choose a connected TV first", Toast.LENGTH_SHORT).show();
         return false;
     }
 
@@ -353,7 +389,7 @@ final class TvPanel {
                 editor = null;
                 chooser = null;
                 if (pin == dialog) pin = null;
-                if (client.pinRequested) a.controls.post(this::changed);
+                if (client.pinRequested) ui.post(this::changed);
             }
         });
         dialog.show();
@@ -402,7 +438,7 @@ final class TvPanel {
             for (TvClient.Device tv : client.saved) {
                 LinearLayout item = row();
                 item.addView(selectTV(tv), weighted());
-                item.addView(button("Edit", () -> manual(tv)), a.dp(60), WRAP_CONTENT);
+                item.addView(button("Edit", () -> manual(tv)), dp(60), WRAP_CONTENT);
                 chooser.addView(item);
             }
         }
@@ -463,7 +499,7 @@ final class TvPanel {
         show(new AlertDialog.Builder(a).setTitle("Forget " + tv.name + "?")
                 .setMessage("Remove this TV’s credentials and favorites from this phone.")
                 .setNegativeButton("Cancel", null).setPositiveButton("Forget", (d,i) -> {
-                    a.prefs.edit().remove(favoriteKey(tv)).apply();
+                    prefs.edit().remove(favoriteKey(tv)).apply();
                     client.forget(tv);
                     renderPane();
                 }));
@@ -572,7 +608,7 @@ final class TvPanel {
         star.setTextSize(21);
         star.setTextColor(MINT);
         star.setContentDescription((saved ? "Remove " : "Save ") + name + (saved ? " from favorites" : " to favorites"));
-        row.addView(star,a.dp(56),WRAP_CONTENT);
+        row.addView(star,dp(56),WRAP_CONTENT);
         extras.addView(row);
     }
 
@@ -585,7 +621,7 @@ final class TvPanel {
         if (i == id.length()) client.key("OK");
         else {
             client.key(id.substring(i, i+1));
-            a.controls.postDelayed(() -> {
+            ui.postDelayed(() -> {
                 if (sequence == channelSequence) channel(id,tv,i+1);
             },180);
         }
@@ -597,7 +633,7 @@ final class TvPanel {
 
     private JSONArray favorites() {
         if (client.selected != null) {
-            try { return new JSONArray(a.prefs.getString(favoriteKey(client.selected), "[]")); }
+            try { return new JSONArray(prefs.getString(favoriteKey(client.selected), "[]")); }
             catch (org.json.JSONException ignored) { }
         }
         return new JSONArray();
@@ -617,7 +653,7 @@ final class TvPanel {
         int existing = index(list,kind,id);
         if (existing >= 0) list.remove(existing);
         if (add) list.put(new JSONArray().put(kind).put(id).put(name));
-        a.prefs.edit().putString(favoriteKey(client.selected), list.toString()).apply();
+        prefs.edit().putString(favoriteKey(client.selected), list.toString()).apply();
         renderPane();
     }
 
@@ -660,7 +696,7 @@ final class TvPanel {
         t.setText(text);
         t.setTextColor(color);
         t.setTextSize(sp);
-        t.setPadding(a.dp(6),a.dp(7),a.dp(6),a.dp(7));
+        t.setPadding(dp(6),dp(7),dp(6),dp(7));
         return t;
     }
 
@@ -678,7 +714,7 @@ final class TvPanel {
 
     private GradientDrawable round(int color, int radius) {
         GradientDrawable shape = new GradientDrawable();
-        shape.setCornerRadius(a.dp(radius));
+        shape.setCornerRadius(dp(radius));
         shape.setColor(color);
         return shape;
     }
@@ -688,7 +724,7 @@ final class TvPanel {
     }
 
     private void highlight(Button b, boolean active) {
-        b.setBackground(new android.graphics.drawable.InsetDrawable(ripple(active ? MINT : SHELL, 16), a.dp(3)));
+        b.setBackground(new android.graphics.drawable.InsetDrawable(ripple(active ? MINT : SHELL, 16), dp(3)));
         b.setTextColor(active ? DEEP : LIGHT);
     }
 
@@ -697,12 +733,12 @@ final class TvPanel {
         b.setAllCaps(false);
         b.setMinWidth(0);
         b.setMinimumWidth(0);
-        b.setMinHeight(a.dp(50));
-        b.setMinimumHeight(a.dp(50));
+        b.setMinHeight(dp(50));
+        b.setMinimumHeight(dp(50));
         b.setText(text);
         b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         b.setTextSize(14);
-        b.setPadding(a.dp(5),a.dp(4),a.dp(5),a.dp(4));
+        b.setPadding(dp(5),dp(4),dp(5),dp(4));
         b.setMaxLines(2);
         b.setEllipsize(TextUtils.TruncateAt.END);
         b.setStateListAnimator(null);

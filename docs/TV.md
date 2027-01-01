@@ -2,10 +2,21 @@
 
 Use your phone on the same trusted local network as an LG webOS or Samsung Tizen TV. Your TV may be wired to the router. No Windows host, vendor login, IR emitter or cloud relay is required for TV mode. The Windows 0.5.0 host remains compatible with PC mode.
 
+## Choose a build
+
+On `feature/tv-remote-0.6.0`, choose the mode at build time. The two apps install side by side and keep separate pairings, settings and favorites. Hybrid uses the existing controller identity. TV only includes the LG and Samsung remote and omits the Windows client, PC keyboard and QR scanner.
+
+| Build | Android, from `android/` | iOS, after [project generation](../ios/README.md#build-and-verification) |
+| --- | --- | --- |
+| TV only | `./gradlew :app:assembleDebug -PremoteMode=tv` | `xcodebuild -scheme UltimateTV` |
+| Hybrid | `./gradlew :app:assembleDebug -PremoteMode=hybrid` | `xcodebuild -scheme UltimateRemote` |
+
+Gradle defaults to hybrid. The [Android direct SDK build](../tools/build-android-local.sh) also accepts `tv` or `hybrid` from the repository root. After building both APKs, run `python3 tools/check-android-modes.py` to verify their launchers, permissions and packaged classes. The [iOS instructions](../ios/README.md#build-and-verification) include the complete unsigned device build command.
+
 ## First connection
 
 1. Turn the TV on. Enable mobile control or LG Connect Apps if the TV offers that setting. On Samsung, check Device Connection Manager if a previous request was denied.
-2. On Android, tap the TV icon at the upper left or choose **Menu → TV Remote**. On iPhone or iPad, use **TV Remote** on the connection screen or in the PC mode menu. Allow local network access.
+2. The TV-only app opens directly to the remote. In the hybrid app on Android, tap the TV icon at the upper left or choose **Menu → TV Remote**. On iPhone or iPad, use **TV Remote** on the connection screen or in the PC mode menu. Allow local network access.
 3. Choose a discovered TV, or enter its brand and private IPv4 address. Manual entry is useful on networks that filter multicast. It cannot overcome Wi-Fi client isolation.
 4. Approve only the connection you requested on the TV. Enter the TV PIN if requested. The controller remembers that TV. Some Samsung models ask again on subsequent connections.
 5. For a new TV or after a reset, check its address and identity first. If you see a changed certificate warning, verify the TV before forgetting it and pairing again. Forgetting a TV removes its saved pairing and favorites. You can also revoke access in the TV's own settings.
@@ -20,7 +31,7 @@ Discovery uses local SSDP. Command traffic requires secure WebSockets on port 30
 - Samsung HDMI keys, app lists, pointer events and keyboard support vary by model. Use **Source** and arrows if a direct input key has no effect. LG may report volume, mute, channel and active app. These values depend on the subscriptions the TV allows. The controller does not mirror TV video.
 - Configure wake using the MAC address of the TV's active Ethernet or Wi-Fi interface. On Android, use **Manage TVs → Edit**. On iOS, use **TV options** while connected. Enable network standby or **Power On with Mobile** on the TV if available. Wake works only when the TV keeps its network interface listening. Some sets wake reliably only over Ethernet.
 
-## While gaming or using the PC
+## While gaming or using the PC in hybrid mode
 
 Pair a TV, then return to **PC**. The TV remains connected. Connect to your PC as usual. While both are connected, tap the TV icon for volume, mute, input and a shortcut to the full remote. Quick controls leave the gamepad active. Opening the full remote releases held PC inputs so that the TV gestures do not move the PC pointer. Return to the PC without pairing again.
 

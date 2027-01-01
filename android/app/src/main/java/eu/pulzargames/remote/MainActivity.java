@@ -34,10 +34,11 @@ public final class MainActivity extends Activity implements Link.Listener {
         prefs = getSharedPreferences("controls", MODE_PRIVATE);
         link = new Link(this, this);
         controls = new Controls(this, link);
-        air = new AirMouse(controls, link);
+        air = new AirMouse(controls, link::connected, link::move);
         gamepad = new HardwarePad(this);
         options = new Options(this);
-        tv = new TvPanel(this);
+        tv = new TvPanel(this, prefs);
+        tv.bindQuickControls(controls.tv, controls.tvQuick, link::connected, this::showTV);
         // Keep the paired PC's desktop and pairing data out of screenshots and recent tasks.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if (Build.VERSION.SDK_INT >= 30) {
@@ -238,7 +239,7 @@ public final class MainActivity extends Activity implements Link.Listener {
     void showTV() {
         releaseInputs();
         keyboard(false);
-        tv.open();
+        tv.open("‹  PC");
     }
 
     void showPreviewSettings() { new PreviewSettings(this).show(); }

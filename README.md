@@ -4,6 +4,8 @@
 
 [TV Remote](docs/TV.md) connects directly to supported LG webOS and Samsung Tizen TVs. Use it on its own or keep the PC connected and adjust the TV from the gamepad, touchpad or drawing screen. The mobile draft is available to repository collaborators in GitHub Releases. [iPhone and iPad setup](ios/README.md)
 
+This branch builds two mobile apps. **TV only** opens directly into the LG and Samsung remote. **Hybrid** keeps the existing app ID and supports simultaneous PC and TV connections. [Choose a build on Android or iOS](docs/TV.md#choose-a-build).
+
 Use your phone as a touchpad, air mouse, keyboard, gamepad or zoomable drawing surface for a signed-in Windows desktop. Connect over Wi-Fi, VPN or Bluetooth. [Set up a first connection](#connect-in-five-steps) on a trusted network.
 
 ## Published 0.5.0 downloads
