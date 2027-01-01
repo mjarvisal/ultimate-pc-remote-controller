@@ -1,3 +1,4 @@
+import Security
 import XCTest
 @testable import UltimateRemote
 
@@ -21,6 +22,25 @@ final class WireTests: XCTestCase {
         XCTAssertTrue(Wire(session:Data(1...16)).valid(d,1))
         XCTAssertFalse(Wire(session:Data(0...15)).valid(d,1))
         XCTAssertFalse(Wire(session:Data(1...16)).valid(Data(d.prefix(39)),1))
+    }
+    func testMotionMapping() {
+        var m = Mapping()
+        XCTAssertEqual(m.output(0.02),0)
+        m.direction = 2
+        m.subtract = true
+        XCTAssertEqual(m.output(1),0)
+        XCTAssertEqual(m.output(-1),-1)
+    }
+    func testPersistentIdentity() throws {
+        let identity = try Credentials.identity()
+        var cert: SecCertificate?
+        XCTAssertEqual(SecIdentityCopyCertificate(identity,&cert),errSecSuccess)
+        let pin = try Credentials.pin(XCTUnwrap(cert))
+        XCTAssertEqual(pin.count,32)
+        var second: SecCertificate?
+        let again = try Credentials.identity()
+        XCTAssertEqual(SecIdentityCopyCertificate(again,&second),errSecSuccess)
+        XCTAssertEqual(try Credentials.pin(XCTUnwrap(second)),pin)
     }
     func testFrame() {
         XCTAssertEqual(Data("123456789".utf8).crc,0xcbf43926)

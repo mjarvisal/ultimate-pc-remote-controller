@@ -14,6 +14,7 @@ struct Preferences: Codable {
     var invertX = false, invertY = false, left = false, precision = false
     var taps = [1,2,3]
     var follow = true, live = true, overlay = false, hardware = false, fusion = false
+    var maps = [Mapping()]
     var profile = 0, gyro = false, strength = 1.0, dead = 0.05, angle = 45.0
     var preview = false, margin = 0.05, zoom = true, codec = 0
     var fps = 12.0, edge = 1280.0, kbps = 6000.0
@@ -41,6 +42,7 @@ final class Remote: ObservableObject {
     var requested = CGRect(x:0,y:0,width:1,height:1)
     var revision: UInt32 = 0
     var fresh = 0.0
+    var ink = [Pad.Stroke]()
     var control: Channel?, media: Channel?
     var pendingApproval: (()->Void)?
     var retry: DispatchWorkItem?
@@ -78,6 +80,7 @@ final class Remote: ObservableObject {
         autoKeyboard = false
         notice = reason
         image = nil
+        ink.removeAll()
         stats = ""
         revision = 0
         fresh = 0

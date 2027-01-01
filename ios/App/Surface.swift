@@ -17,7 +17,7 @@ final class Pad: UIView {
         var end: Double?
     }
     static let colors: [UIColor] = [.systemMint,.systemBlue,.systemRed,.systemOrange,.systemYellow,.systemPurple,.white,.black]
-    var lines = [Stroke]()
+    var lines: [Stroke] { get { r.ink } set { r.ink = newValue } _modify { yield &r.ink } }
     var clear = 0
     var contacts = [UITouch:Int]()
     var active = [UITouch:Int]()
@@ -35,6 +35,7 @@ final class Pad: UIView {
         isOpaque = false
         backgroundColor = .clear
         contentMode = .redraw
+        if !lines.isEmpty { animate() }
     }
     required init?(coder: NSCoder) { fatalError() }
     deinit { fade?.invalidate(); hold?.cancel() }
@@ -125,6 +126,7 @@ final class Pad: UIView {
         return p.count < 2 ? 0 : hypot(p[1].x-p[0].x,p[1].y-p[0].y)
     }
     override func touchesBegan(_ touches: Set<UITouch>,with event: UIEvent?) {
+        if r.prefs.overlay && r.game.base != Report() { return }
         if down.isEmpty { start = r.clock; moved = false; count = 0; zooming = false }
         for t in touches { down[t] = t.location(in:self) }
         count = max(count,down.count)
@@ -148,6 +150,7 @@ final class Pad: UIView {
         }
     }
     override func touchesMoved(_ touches: Set<UITouch>,with event: UIEvent?) {
+        guard !down.isEmpty else { return }
         let now = centerPoint
         let dx = now.x-previous.x, dy = now.y-previous.y
         defer { previous = now; distance = span }
@@ -171,6 +174,7 @@ final class Pad: UIView {
     }
     func end(_ touches: Set<UITouch>,_ cancel: Bool) {
         hold?.cancel()
+        guard !down.isEmpty else { return }
         if cancel { moved = true }
         for t in touches { send(t,cancel ? 3:2); down.removeValue(forKey:t) }
         previous = centerPoint

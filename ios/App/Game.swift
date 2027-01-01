@@ -35,7 +35,7 @@ struct Report: Equatable {
     }
 }
 final class Game {
-    static let profiles = ["Steering wheel","Steering + pedals","Right stick aim","Precision aim on LT","Gyro mouse","Gyro mouse on hold","Flight yoke","Lean to strafe"]
+    static let profiles = ["Steering wheel","Steering + pedals","Right stick aim","Precision aim on LT","Gyro mouse","Gyro mouse on hold","Flight yoke","Lean to strafe","Custom"]
     unowned let r: Remote
     let motion = CMMotionManager()
     var tick: Timer?
@@ -103,6 +103,18 @@ final class Game {
                         state.axes[2] += axis(x)*gain
                         state.axes[3] -= axis(y)*gain
                     }
+                case 8:
+                    let (yaw,up) = orient(-a.roll,a.pitch)
+                    let scale = 180/Double.pi/p.angle
+                    let angles = [yaw*scale,up*scale,-a.yaw*scale]
+                    let rates = [x/Double.pi,-y/Double.pi,-m.rotationRate.z/Double.pi]
+                    var mouse = [0.0,0.0]
+                    for map in p.maps {
+                        let value = map.output((map.rate ? rates:angles)[map.axis])
+                        if map.destination < 6 { state.axes[map.destination] += Float(value) }
+                        else { mouse[map.destination-6] += value*p.air }
+                    }
+                    if mouse != [0,0] { r.move(mouse[0],mouse[1]) }
                 default: break
                 }
             }

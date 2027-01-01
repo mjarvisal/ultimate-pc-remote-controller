@@ -18,7 +18,7 @@ Use the [iOS preview release](https://github.com/mjarvisal/ultimate-pc-remote-co
 4. Tap with one, two or three fingers for left, right or middle. Hold to drag. Two fingers scroll. Hold the floating pointer for half a second to aim, or hold a second and slide to reposition it. Precision mode delegates gestures to Windows.
 5. The keyboard icon opens iOS typing. PC opens the scrollable desktop keyboard. Select the alternate layout from Layout and switch with the language button. Raw sends Windows key events while held. Use the iOS keyboard for IME suggestions, complex scripts and composition. The PC keyboard is in-app only. It shares the Android layout tables but lacks the full Android composition engines and system keyboard service.
 6. Enable Share screen on the PC before selecting Drawing or Touchscreen. In Drawing pinch to request a closer crop or pan with two fingers. The sliders menu controls local ink and preview settings. Local strokes are temporary and do not set the brush on the PC. Keep retains up to 512 recent strokes. Mode changes, control resets and interruptions can clear ink.
-7. For gaming enable Xbox output on Windows. Choose virtual controls or forward the first iOS extended gamepad. Enable motion and select a profile. ZERO recalibrates. Use the PC or TV for gameplay. Desktop preview is intended for pointing and drawing.
+7. For gaming enable Xbox output on Windows. Choose virtual controls or forward the first iOS extended gamepad. Enable motion and select a profile. Custom lets you map angle or rotation rate to sticks, triggers and mouse axes. ZERO recalibrates. Use the PC or TV for gameplay. Desktop preview is intended for pointing and drawing.
 
 ## Build and verification
 

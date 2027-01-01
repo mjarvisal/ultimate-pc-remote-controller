@@ -106,7 +106,7 @@ struct Console: View {
             }
         }
         .sheet(isPresented:$r.settings) { Settings(r:r) }
-        .onChange(of:r.mode) { _,_ in r.reset(); r.requested = CGRect(x:0,y:0,width:1,height:1) }
+        .onChange(of:r.mode) { _,_ in r.ink.removeAll(); r.reset(); r.requested = CGRect(x:0,y:0,width:1,height:1) }
         .onChange(of:r.keyboard) { _,_ in arm?.cancel(); began = nil; r.reset() }
         .onChange(of:r.settings) { _,_ in arm?.cancel(); began = nil; r.reset() }
         .onDisappear { arm?.cancel() }

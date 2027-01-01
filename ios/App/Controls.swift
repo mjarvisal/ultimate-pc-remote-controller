@@ -116,6 +116,9 @@ struct Settings: View {
                     Picker("Profile",selection:$r.prefs.profile) {
                         ForEach(Game.profiles.indices,id:\.self) { i in Text(Game.profiles[i]).tag(i) }
                     }
+                    if r.prefs.profile == 8 {
+                        NavigationLink("Edit mappings") { MappingEditor(maps:$r.prefs.maps) }
+                    }
                     slider("Motion gain",$r.prefs.strength,0.1...4)
                     slider("Dead zone",$r.prefs.dead,0...0.5,0.01)
                     slider("Full steering angle",$r.prefs.angle,10...120,5)
