@@ -1,0 +1,75 @@
+name: Native iOS
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml', 'android/keyboard/src/main/java/eu/pulzargames/keyboard/LayoutData.java']
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios.yml', 'android/keyboard/src/main/java/eu/pulzargames/keyboard/LayoutData.java']
+  workflow_dispatch:
+concurrency:
+  group: native-ios-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          python3 layouts.py
+          xcodegen generate
+          xcodebuild -version
+      - name: Simulator tests
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r,ds in json.load(sys.stdin)["devices"].items() if "iOS" in r for d in ds if d["name"].startswith("iPhone")))')
+          xcodebuild -quiet -scheme UltimateRemote -destination "id=$id" -derivedDataPath build -parallel-testing-enabled NO test
+          ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/UltimateRemote.app UltimateRemote-Simulator.zip
+      - name: Unsigned device build
+        run: |
+          xcodebuild -quiet -scheme UltimateRemote -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/UltimateRemote.app Payload/
+          zip -qr UltimateRemote-unsigned.ipa Payload
+          shasum -a 256 *.ipa *.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: UltimateRemote-iOS
+          path: |
+            ios/*.ipa
+            ios/*.zip
+            ios/SHA256SUMS
+  prerelease:
+    needs: [test, preflight]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[ios-preview-1]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: UltimateRemote-iOS
+      - name: Publish unofficial preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum -c SHA256SUMS
+          gh release create ios-v0.5.0-preview.1 --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Ultimate PC Remote · Unofficial iOS 0.5.0 preview 1" \
+            --notes "Native iPhone and iPad preview for iOS 17+. Requires the Windows 0.5.0 host. Wi-Fi or VPN only. The unsigned IPA needs personal signing before installation. The Simulator ZIP runs in Xcode Simulator only. No App Store or TestFlight distribution. Physical device and Windows interoperability testing is pending. See [setup and limitations](https://github.com/$GH_REPO/blob/$GITHUB_SHA/ios/README.md)." \
+            UltimateRemote-unsigned.ipa UltimateRemote-Simulator.zip SHA256SUMS
+          gh release view ios-v0.5.0-preview.1 --json url,assets,isPrerelease
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - working-directory: ios
+        run: |
+          python3 layouts.py
+          swiftc -frontend -parse App/*.swift Tests/*.swift

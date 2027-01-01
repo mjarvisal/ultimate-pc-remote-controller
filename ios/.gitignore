@@ -1,0 +1,9 @@
+App/Layouts.json
+App/Unicode-CLDR.txt
+Info.plist
+build/
+*.xcodeproj/
+Payload/
+*.ipa
+*.zip
+SHA256SUMS
