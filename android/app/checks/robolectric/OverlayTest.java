@@ -31,6 +31,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowAlertDialog;
@@ -43,6 +44,7 @@ import org.robolectric.shadows.ShadowSensor;
 @Config(sdk = 34, qualifiers = "en-rUS-w411dp-h860dp")
 @GraphicsMode(GraphicsMode.Mode.LEGACY)
 public class OverlayTest {
+    private ActivityController<MainActivity> controller;
     private MainActivity activity;
     private Controls root;
     private VirtualPadState pad;
@@ -51,7 +53,8 @@ public class OverlayTest {
     private long sequence, downTime;
 
     @Before public void setup() throws Exception {
-        activity = Robolectric.buildActivity(MainActivity.class).setup().windowFocusChanged(true).get();
+        controller = Robolectric.buildActivity(MainActivity.class).setup().windowFocusChanged(true);
+        activity = controller.get();
         root = activity.controls;
         pad = getField(root.virtualPad, "pad");
         // Attach a ready output queue without starting a socket, timer or writer.
@@ -124,6 +127,10 @@ public class OverlayTest {
     }
 
     @Test public void insetsAndOrientationKeepTheKeyboardAirMouseAndMenuClear() {
+        checkGamepadClearance();
+    }
+
+    private void checkGamepadClearance() {
         for (int[] size : new int[][]{{411,860}, {860,411}, {720,800}, {320,568}, {568,320}}) {
             layout(size[0], size[1]);
             assertEquals(View.VISIBLE, root.virtualPad.getVisibility());
@@ -142,6 +149,214 @@ public class OverlayTest {
 
     private static final int SECOND_DOWN = ACTION_POINTER_DOWN | (1 << ACTION_POINTER_INDEX_SHIFT);
     private static final int SECOND_UP = ACTION_POINTER_UP | (1 << ACTION_POINTER_INDEX_SHIFT);
+
+    private void normalAirMouse() {
+        shadowOf(activity.getSystemService(SensorManager.class))
+                .addSensor(ShadowSensor.newInstance(Sensor.TYPE_GAME_ROTATION_VECTOR));
+        activity.prefs.edit().putBoolean("virtualPad",false).apply();
+        activity.applyOptions();
+        layout(411,860);
+    }
+
+    private Rect bounds(View view) {
+        Rect rect = new Rect();
+        view.getHitRect(rect);
+        return rect;
+    }
+
+    @Test public void airTapClicksOnceButAHoldCancelOrFocusLossNeverClicks() throws Exception {
+        normalAirMouse();
+        Finger air = center(7,root.air);
+        send(ACTION_DOWN,air);
+        assertTrue(frames.isEmpty());
+        send(ACTION_UP,air);
+        assertArrayEquals(new byte[]{1,1},next(3));
+        assertArrayEquals(new byte[]{1,0},next(3));
+        send(ACTION_DOWN,air);
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(1));
+        assertTrue(root.air.isPressed());
+        send(ACTION_UP,air);
+        send(ACTION_DOWN,air);
+        send(ACTION_CANCEL,air);
+        send(ACTION_DOWN,air);
+        activity.onWindowFocusChanged(false);
+        next(7); // Global input release.
+        send(ACTION_UP,air);
+        assertFalse(root.air.isPressed());
+        assertTrue(frames.isEmpty());
+    }
+
+    @Test public void airDragKeepsThumbOffsetAndPersistsOnlyCompletedDrags() throws Exception {
+        normalAirMouse();
+        Rect start = bounds(root.air);
+        assertTrue(start.left >= root.keyboard.getRight());
+        assertEquals(root.keyboard.getBottom(),start.bottom);
+        int dx = start.width()/4, dy = start.height()/3;
+        send(ACTION_DOWN,new Finger(7,start.left+dx,start.top+dy));
+        // A second move after layout must still use the original grab point.
+        for (int y : new int[]{550,370}) {
+            send(ACTION_MOVE,new Finger(7,activity.dp(150)+dx,activity.dp(y)+dy));
+            layout(411,860);
+            assertEquals(activity.dp(150),bounds(root.air).left,1);
+            assertEquals(activity.dp(y),bounds(root.air).top,1);
+        }
+        send(ACTION_UP,new Finger(7,activity.dp(150)+dx,activity.dp(370)+dy));
+        layout(411,860);
+        Rect saved = bounds(root.air);
+        assertEquals(activity.dp(150),saved.left,1);
+        assertEquals(activity.dp(370),saved.top,1);
+        send(ACTION_DOWN,new Finger(7,saved.centerX(),saved.centerY()));
+        assertTrue("The touch target must move with the icon",root.air.isPressed());
+        send(ACTION_MOVE,new Finger(7,activity.dp(100),activity.dp(280)));
+        send(ACTION_CANCEL,new Finger(7,activity.dp(100),activity.dp(280)));
+        layout(860,411);
+        layout(411,860);
+        assertEquals(saved,bounds(root.air));
+        assertTrue(frames.isEmpty());
+        activity = controller.recreate().get();
+        root = activity.controls;
+        layout(411,860);
+        assertEquals(saved,bounds(root.air));
+    }
+
+    @Test public void airDragStaysInsideInsetsAndClearOfOtherButtons() {
+        normalAirMouse();
+        send(ACTION_DOWN,center(7,root.air));
+        for (Finger target : List.of(new Finger(7,-100,-100),center(7,root.keyboard),center(7,root.menu))) {
+            send(ACTION_MOVE,target);
+            layout(411,860);
+            Rect air = bounds(root.air);
+            assertTrue(bounds(root.pad).contains(air));
+            assertFalse(Rect.intersects(air,bounds(root.keyboard)));
+            assertFalse(Rect.intersects(air,bounds(root.menu)));
+        }
+        send(ACTION_UP,center(7,root.menu));
+        assertTrue(frames.isEmpty());
+    }
+
+    @Test public void slightWobbleClicksInPlaceAndASecondFingerDoesNotDoubleClick() throws Exception {
+        normalAirMouse();
+        var sensor = activity.getSystemService(SensorManager.class).getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR);
+        Finger aim = center(7,root.air);
+        send(ACTION_DOWN,aim);
+        airSample(sensor,false);
+        var wobble = org.robolectric.shadows.ShadowSensorManager.createSensorEvent(4);
+        wobble.sensor = sensor;
+        wobble.timestamp = motionTime += 20_000_000L;
+        wobble.values[2] = .002f;
+        wobble.values[3] = 1;
+        activity.air.onSensorChanged(wobble);
+        send(ACTION_UP,aim);
+        assertArrayEquals(new byte[]{1,1},next(3));
+        assertArrayEquals(new byte[]{1,0},next(3));
+        send(ACTION_DOWN,aim);
+        Finger blank = center(3,root.pad);
+        send(SECOND_DOWN,aim,blank);
+        send(SECOND_UP,aim,blank);
+        send(ACTION_UP,aim);
+        assertArrayEquals(new byte[]{1,1},next(3));
+        assertArrayEquals(new byte[]{1,0},next(3));
+        assertTrue(frames.isEmpty());
+    }
+
+    @Test public void draggingAndResizingKeepAimButNeverSaveAnInterruptedDrag() throws Exception {
+        normalAirMouse();
+        var manager = activity.getSystemService(SensorManager.class);
+        Sensor sensor = manager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR);
+        Rect home = bounds(root.air);
+        send(ACTION_DOWN,center(7,root.air));
+        send(ACTION_MOVE,center(7,root.pad));
+        assertTrue(shadowOf(manager).hasListener(activity.air));
+        airMotionAfterAnchor(sensor);
+        layout(860,411);
+        assertTrue(root.air.isPressed());
+        assertTrue(shadowOf(manager).hasListener(activity.air));
+        send(ACTION_UP,center(7,root.pad));
+        assertFalse(shadowOf(manager).hasListener(activity.air));
+        layout(411,860);
+        assertEquals(home,bounds(root.air));
+        assertTrue(frames.isEmpty());
+    }
+
+    @Test public void dragMirrorsWithHandednessAndCanResetToOriginalCorner() {
+        normalAirMouse();
+        Rect home = bounds(root.air);
+        Finger moved = new Finger(7,activity.dp(118),activity.dp(400));
+        send(ACTION_DOWN,center(7,root.air));
+        send(ACTION_MOVE,moved);
+        send(ACTION_UP,moved);
+        Rect saved = bounds(root.air);
+        activity.prefs.edit().putBoolean("left",true).apply();
+        activity.applyOptions();
+        layout(411,860);
+        assertEquals(root.pad.getLeft()+root.pad.getRight()-saved.right,root.air.getLeft(),1);
+        assertEquals(saved.top,root.air.getTop());
+        activity.options.show();
+        shadowOf(Looper.getMainLooper()).idle();
+        AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
+        var matches = new ArrayList<View>();
+        sheet.getWindow().getDecorView().findViewsWithText(matches,"Reset air mouse position",View.FIND_VIEWS_WITH_TEXT);
+        matches.stream().filter(v -> v instanceof android.widget.Button).findFirst().orElseThrow().performClick();
+        sheet.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        layout(411,860);
+        assertEquals(home.bottom,root.air.getBottom());
+        assertTrue(root.air.getRight() <= root.keyboard.getLeft());
+        activity.prefs.edit().putBoolean("left",false).apply();
+        activity.applyOptions();
+        layout(411,860);
+        assertEquals(home,bounds(root.air));
+        assertTrue(frames.isEmpty());
+    }
+
+    @Test public void customPlacementKeepsPreviewAndGamepadUsableAndReturnsOnTouchpad() {
+        normalAirMouse();
+        Finger middle = center(7,root.pad);
+        send(ACTION_DOWN,center(7,root.air));
+        send(ACTION_MOVE,middle);
+        send(ACTION_UP,middle);
+        Rect saved = bounds(root.air);
+        assertTrue(saved.contains((int)middle.x,(int)middle.y));
+        for (RemotePad.Mode mode : List.of(RemotePad.Mode.DRAW,RemotePad.Mode.TOUCH)) {
+            root.pad.select(mode);
+            for (int[] size : new int[][]{{411,860},{860,411},{720,800}}) {
+                layout(size[0],size[1]);
+                root.pad.showFrame(android.graphics.Bitmap.createBitmap(160,90,
+                        android.graphics.Bitmap.Config.ARGB_8888),0,0,1,1);
+                layout(size[0],size[1]);
+                Viewport view = getField(root.pad,"view");
+                Rect preview = new Rect((int)view.left,(int)view.top,
+                        (int)Math.ceil(view.left+view.width),(int)Math.ceil(view.top+view.height));
+                preview.offset(root.pad.getLeft(),root.pad.getTop());
+                assertFalse(Rect.intersects(bounds(root.air),preview));
+                if (mode == RemotePad.Mode.DRAW)
+                    assertFalse(Rect.intersects(bounds(root.air),bounds(root.pen)));
+            }
+        }
+        root.pad.select(RemotePad.Mode.PAD);
+        activity.prefs.edit().putBoolean("virtualPad",true).apply();
+        activity.applyOptions();
+        checkGamepadClearance();
+        activity.prefs.edit().putBoolean("virtualPad",false).apply();
+        activity.applyOptions();
+        layout(411,860);
+        assertEquals(saved,bounds(root.air));
+    }
+
+    @Test public void airClickRetiresLiveCompositionAndWorksWithoutGyro() throws Exception {
+        normalAirMouse();
+        shadowOf(activity.getSystemService(SensorManager.class)).setForceListenersToFail(true);
+        var old = root.pad.onCreateInputConnection(new android.view.inputmethod.EditorInfo());
+        assertTrue(old.setComposingText("abc",1));
+        next(5);
+        Finger aim = center(7,root.air);
+        send(ACTION_DOWN,aim);
+        send(ACTION_UP,aim);
+        assertArrayEquals(new byte[]{1,1},next(3));
+        assertArrayEquals(new byte[]{1,0},next(3));
+        assertFalse(old.commitText("XYZ",1));
+        assertTrue(frames.isEmpty());
+    }
 
     @Test public void independentButtonsSurvivePointerReindexingAndReleaseOnCancel() throws Exception {
         Finger a = button(7, A), b = button(2, B);
@@ -449,6 +664,7 @@ public class OverlayTest {
             return airMotionAfterAnchor(sensor);
         } finally {
             send(ACTION_UP,aim);
+            assertTrue("A quick gyro movement must not click on release",frames.isEmpty());
         }
     }
 

@@ -77,6 +77,13 @@ final class VirtualPad extends View {
         return isEnabled() && getVisibility()==VISIBLE && !reserved((int)x,(int)y) && pad.at(x,y)!=null;
     }
 
+    void reserveControls(AirButtonLayout layout) {
+        if (getVisibility() != VISIBLE) return;
+        for (Control c : pad.controls) if (c.w > 0 && c.h > 0)
+            layout.exclude(getLeft() + (int)Math.floor(c.x-c.w), getTop() + (int)Math.floor(c.y-c.h),
+                    getLeft() + (int)Math.ceil(c.x+c.w), getTop() + (int)Math.ceil(c.y+c.h));
+    }
+
     boolean engaged() { return pad.engaged(); }
 
     void reset() {

@@ -21,6 +21,12 @@ Open the menu and scroll to **Sensitivity**. Use **Touchpad pointer**, **Air mou
 
 The thumb target grows from 54 to 108 dp where space permits. With **Aim with the phone’s top edge** on, the initial direction of the centre of the visible top edge sets the origin. Android fused orientation defines a ray through that edge. The controller projects changes onto a plane perpendicular to the initial direction. Rotating around that ray leaves the cursor still. The phone measures angles only. Sliding the entire phone sideways without pivoting it cannot move the cursor. Sensitivity, OS acceleration and optional pointer compensation affect cursor travel. Re-grip to re-centre. Turning this option off or lacking a rotation vector selects gyro tilt with the horizontal polarity reversed from dev.5.
 
+### Air mouse button
+
+A quick tap sends a left click at the current Windows cursor. A hold starts aiming immediately. While holding, slide the button to a comfortable position and lift to save it. Aiming and dragging can happen together. Releasing after a drag or a deliberate aiming movement never clicks. To click while still aiming, tap the touchpad with a second finger.
+
+The initial corner follows **Left-handed thumb control**. A saved position scales with the available screen space and mirrors when you switch hands. The button moves clear of the keyboard, menu, pen, desktop preview and virtual controls. Temporary adjustments leave the saved position intact. **Menu → Touchpad and air mouse → Reset air mouse position** restores the original placement. The gamepad **HOLD** and **ZERO** buttons keep their own positions and actions.
+
 ### Air mouse direction
 
 Open **Menu → Touchpad and air mouse → Invert vertical air mouse** on the Galaxy Fold. The active line shows the screen, orientation and inversion state used for mouse movement. The matching switch is highlighted. Tip the top edge up while holding the pointer button. If the cursor moves down, flip the highlighted switch. This affects both aiming and tilt. Horizontal movement and touchpad gestures are independent. If the button reads **HOLD** or **ZERO**, adjust the gamepad profile under **Gyro profiles** instead.
@@ -47,7 +53,9 @@ Other phones retain the previous vertical direction in both orientations. Their 
 | Hold for a haptic pulse, move, lift | Drag and release |
 | Tap two or three fingers | Right or middle click |
 | Slide two fingers | Horizontal or vertical scroll |
-| Hold the thumb control and rotate the phone | Aim with the gyroscope |
+| Tap the pointer button | Left-click at the cursor |
+| Hold the pointer button and rotate the phone | Aim with the gyroscope |
+| Slide the pointer button and lift | Move it and save the position |
 | Tap the bottom keyboard button | Show or hide the current Android keyboard |
 | Long-press the keyboard button | Choose an enabled keyboard |
 

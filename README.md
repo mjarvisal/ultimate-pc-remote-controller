@@ -1,12 +1,18 @@
 # Ultimate PC Remote
 
-**Windows 0.1.0-dev.11 · Android controller 0.1.0-dev.13 · Standalone keyboard dev.10 · Engineering preview · 1 January 2027**
+**Windows 0.1.0-dev.11 · Android controller 0.1.0-dev.14 · Standalone keyboard dev.10 · Engineering preview · 1 January 2027**
 
 Use an Android phone as a touchpad, air mouse, keyboard and zoomable touch surface for a signed-in Windows desktop. Start with one private network connection and a blank document on the PC. This development build has passed portable tests. Android UI, Windows APIs and physical radios still require device testing.
 
+## Movable air mouse button in dev.14
+
+Install **UltimateRemote-0.1.0-dev.14.apk** over the previous controller. Keep your Windows host, keyboard and pairings.
+
+Tap the pointer button for a left click. Hold to aim and slide your thumb to move the button while aiming. Lifting after a drag saves the position for next time without clicking. The button starts in the same corner as before. Use **Menu → Touchpad and air mouse → Reset air mouse position** to return it there. [Button behavior](android/app/README.md#air-mouse-button)
+
 ## Galaxy Fold8 cover screen in dev.13
 
-Install **UltimateRemote-0.1.0-dev.13.apk** over the previous controller. Existing Windows hosts, keyboards and pairings can stay in place. The dev.12 detector mistook the Fold8 cover for the inner panel, so the cover switches had no effect.
+The dev.12 detector mistook the Fold8 cover for the inner panel, so the cover switches had no effect.
 
 Open **Menu → Touchpad and air mouse → Invert vertical air mouse**. With the phone closed, the active line should read **Cover screen** and highlight the matching orientation. If you changed the switches while testing dev.12, tap **Restore cover defaults**. This leaves the inner screen settings alone. If detection is wrong, choose **Air mouse screen → Cover screen**. Select **Automatic** to follow folding again. See [air mouse settings](android/app/README.md#air-mouse-direction).
 
@@ -43,7 +49,7 @@ Only pair trusted phones. Any paired phone can become the desktop owner when hig
 
 See [gamepad setup and tests](windows/Package/README.md) for controller mapping, driver details and limitations.
 
-## Android controller dev.13
+## Android controller dev.14
 
 **To drive**, select Touchpad and enable **Virtual gamepad on touchpad**. Open **Gyro profiles → Steering wheel → Apply**. Hold the phone in landscape and tap **ZERO**. Rotate it like a steering wheel. Touch and tilt add together. Choose **Steering wheel + pedals** to also control the triggers with pitch. All players can use motion on their own Xbox controller. Gyro mouse follows desktop priority.
 
@@ -51,12 +57,12 @@ See [motion profiles and editor](docs/GYRO.md) for all eight presets, exact sens
 
 ![Android gamepad with steering and throttle](docs/screens/steering.png)
 
-Update the Android controller over dev.4 through dev.12 using the matching test certificate. Start listening in the Windows desktop app and choose **Connect** on Android.
+Update the Android controller over dev.4 through dev.13 using the matching test certificate. Start listening in the Windows desktop app and choose **Connect** on Android.
 
 | To try | Settings and behavior |
 | --- | --- |
 | Type into a Windows search box | Check **Keyboard hints** on Windows. Android **Follow Windows text focus** and **Send text while composing** default on. The host checks for focused editors including nested search controls. Tap the keyboard manually if the app exposes no usable signal. |
-| Air mouse | Aim the top edge of the display at your cursor, hold the larger pointer button and pivot the phone. Release to re-centre your hand. A new hold starts from the current cursor. Turn **Aim with the phone’s top edge** off to use tilt controls with the horizontal direction reversed from dev.5. |
+| Air mouse | Tap the pointer button to left-click. Hold and slide it to reposition. Aim the top edge of the display at your cursor, hold the button and pivot the phone. Release to re-centre your hand. A new hold starts from the current cursor. Turn **Aim with the phone’s top edge** off to use tilt controls with the horizontal direction reversed from dev.5. |
 | Virtual controller | Choose **Xbox 360 (ViGEmBus)** before starting the Windows listener. On Android select **Touchpad** and enable **Virtual gamepad on touchpad**. Uncovered space works as a touchpad. Pressing a gamepad control cancels touchpad gestures and ordinary air-mouse aiming. Gamepad motion stays active. Opening the keyboard releases all virtual controls until it closes. [Gamepad mappings](windows/Package/README.md) |
 | Preview tuning | In either screen mode open **Menu → Preview FPS and resolution**. The first two sliders set the frame rate and maximum long edge. To investigate a border during Moonlight streaming, toggle **GDI compatibility** on Windows with **Share screen** enabled. |
 

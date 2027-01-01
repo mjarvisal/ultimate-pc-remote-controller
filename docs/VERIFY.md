@@ -34,6 +34,14 @@ dotnet publish windows/Desktop/UltimateRemote.csproj -c Release -r win-x64 --sel
 dotnet publish windows/Service/UltimateRemoteRelay.csproj -c Release -r win-x64 --self-contained true -o out/Service
 ```
 
+## Dev.14 verification
+
+All 53 controller UI tests, both sets of 14 keyboard UI tests and the Android Java suites passed. The controller APK uses the same signing certificate and permissions as dev.13.
+
+The tap and drag tests failed on dev.13. Its pointer button sent no click and stayed at the original corner. The updated overlay tests check a single left down/up pair, slight sensor wobble, aiming while moving the button, interrupted drags, another finger tapping, loss of focus and keyboard composition. They exercise a moved hit target after multiple layout passes, activity recreation, handedness, the reset action, orientation changes and clearance around the preview and gamepad.
+
+For a physical check, tap the pointer over a Windows button and verify one click. Hold and aim, slide the button to a new spot, then lift and check that nothing was clicked. Relaunch the app, fold and unfold the phone, rotate it and open the keyboard. Check that the pointer is reachable and the original saved position returns when the screen size is restored. Try **Reset air mouse position** in the touchpad settings.
+
 ## Dev.13 verification
 
 Five regression tests reproduced the error on dev.12. Its simulations used 1080 × 2200 and 1968 × 2200 modes, which missed the Fold8 cover ratio. The tests now use the SM-F971B's 1248 × 1972 cover and 1848 × 2448 inner dimensions in both orders. They cover all four rotations and all three supported sensor paths. Two tests tap a switch in the Android dialog, press Done, hold the thumb control and inspect the resulting mouse packets. The Y delta must reverse while X and the inner panel stay unchanged.

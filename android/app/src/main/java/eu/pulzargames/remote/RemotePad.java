@@ -72,6 +72,14 @@ final class RemotePad extends View {
         getContext().getSystemService(InputMethodManager.class).restartInput(this);
     }
 
+    void clickButton(int button) {
+        // A second finger must not lift a drag already held on the touchpad.
+        if (!link.connected() || (button == 1 && dragging)) return;
+        beforePointerPress();
+        link.button(button, true);
+        link.button(button, false);
+    }
+
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         cancelContacts();
         menu.resize();
@@ -88,6 +96,7 @@ final class RemotePad extends View {
         setContentDescription(next == Mode.DRAW ? "Drawing and handwriting" :
                 next == Mode.TOUCH ? "Windows touchscreen" : "PC touchpad");
         modeReset(next);
+        requestLayout(); // The preview also reserves space around the movable pointer.
         ((MainActivity)getContext()).refreshOverlay();
     }
 
@@ -143,6 +152,13 @@ final class RemotePad extends View {
         view.fit(border.left + side, border.top + inset, border.right - side, border.bottom - bottom, ratio);
     }
 
+    void reservePreview(AirButtonLayout layout) {
+        if (mode == Mode.PAD || aspect <= 0) return;
+        layout.exclude(getLeft() + (int)view.left, getTop() + (int)view.top,
+                getLeft() + (int)Math.ceil(view.left + view.width),
+                getTop() + (int)Math.ceil(view.top + view.height));
+    }
+
     private final Runnable requestPreview = this::request;
     private void request() {
         if (mode == Mode.PAD || !link.connected()) return;
@@ -156,8 +172,12 @@ final class RemotePad extends View {
         if (mode == Mode.PAD || !link.connected() || w <= 0 || h <= 0) return;
         if (x == 0 && y == 0 && w >= .99999f && h >= .99999f) {
             overview = bitmap;
-            aspect = (float) bitmap.getWidth() / bitmap.getHeight();
-            fit();
+            float next = (float) bitmap.getWidth() / bitmap.getHeight();
+            if (aspect != next) {
+                aspect = next;
+                fit();
+                requestLayout();
+            }
         } else if (overview == null) return;
         desktop = bitmap;
         frame.set(x, y, x + w, y + h);
@@ -306,11 +326,7 @@ final class RemotePad extends View {
             if (dragging) releaseDrag();
             else if (!moved && e.getEventTime() - e.getDownTime() < 500) {
                 int button = fingers == 1 ? 1 : fingers == 2 ? twoTap : fingers == 3 ? threeTap : 0;
-                if (button > 0) {
-                    beforePointerPress();
-                    link.button(button, true);
-                    link.button(button, false);
-                }
+                if (button > 0) clickButton(button);
             }
             fingers = 0;
         }

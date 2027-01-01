@@ -67,35 +67,6 @@ public final class MainActivity extends Activity implements Link.Listener {
             getSystemService(InputMethodManager.class).showInputMethodPicker();
             return true;
         });
-        controls.air.setOnTouchListener((v, e) -> {
-            int action = e.getActionMasked();
-            GamepadMotion motion = controls.virtualPad.motion;
-            if (motion.configured()) {
-                if (action == MotionEvent.ACTION_DOWN) {
-                    v.setPressed(true);
-                    motion.button(true);
-                    v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                    v.setPressed(false);
-                    motion.button(false);
-                    if (action == MotionEvent.ACTION_UP) v.performClick();
-                }
-                return true;
-            }
-            if (action == MotionEvent.ACTION_DOWN) {
-                if (controls.virtualPad.engaged()) return true;
-                if (!link.connected()) controls.pad.offlineHint();
-                else if (air.start()) {
-                    v.setPressed(true);
-                    v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                } else toast("Gyroscope unavailable");
-            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                v.setPressed(false);
-                air.stop();
-                if (action == MotionEvent.ACTION_UP) v.performClick();
-            }
-            return true;
-        });
     }
 
     void applyOptions() {
@@ -127,7 +98,8 @@ public final class MainActivity extends Activity implements Link.Listener {
         boolean profile = overlay && gyroProfile != null && !gyroProfile.routes.isEmpty();
         boolean use = profile && !imeOpen && !opening && canControl();
         GamepadMotion motion = controls.virtualPad.motion;
-        if (!use && motion.configured()) {
+        boolean wasConfigured = motion.configured();
+        if (!use && wasConfigured) {
             motion.stop();
             controls.air.setPressed(false);
             controls.virtualPad.reset();
@@ -140,7 +112,8 @@ public final class MainActivity extends Activity implements Link.Listener {
                 sensorMissing = true;
             } else sensorMissing = false;
         }
-        controls.air.setContentDescription(!motion.configured() ? "Hold for air mouse" :
+        if (wasConfigured != motion.configured()) controls.requestLayout();
+        controls.air.setContentDescription(!motion.configured() ? AirButton.LABEL :
                 motion.holdMode() ? "Hold for gamepad motion" : "Recenter gamepad motion");
         controls.air.invalidate();
         boolean lock = foreground && profile && prefs.getBoolean("lockGyroOrientation",false);
@@ -222,8 +195,7 @@ public final class MainActivity extends Activity implements Link.Listener {
     }
 
     void stopAir() {
-        air.stop();
-        controls.air.setPressed(false);
+        controls.airButton.cancel();
     }
 
     private void releaseInputs() {

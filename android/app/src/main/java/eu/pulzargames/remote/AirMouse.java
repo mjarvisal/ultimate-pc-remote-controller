@@ -7,6 +7,7 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Build;
+import android.os.SystemClock;
 import android.view.Display;
 import android.view.View;
 
@@ -31,6 +32,9 @@ final class AirMouse implements SensorEventListener {
 
     static final String PANEL_KEY = "airMousePanel";
     static final int AUTO = 0, COVER = 1, INNER = 2;
+    private static final int TAP_MS = 250;
+    // At default gain 1100 units correspond to one radian near the anchor.
+    private static final float TAP_SLOP = 9f; // about half a degree
     private int panel;
     private final EnumSet<Direction> inversions = EnumSet.noneOf(Direction.class);
     private final SensorManager sensors;
@@ -39,6 +43,8 @@ final class AirMouse implements SensorEventListener {
     private final AimProjection projection = new AimProjection();
     private final float[] matrix = new float[9];
     private Sensor active;
+    private long tapUntil = -1;
+    private int pendingX, pendingY;
     private Direction lastDirection;
     private boolean lastCover, invertedY;
     float gain;
@@ -64,7 +70,21 @@ final class AirMouse implements SensorEventListener {
                 || listen(Sensor.TYPE_GYROSCOPE);
     }
 
+    boolean startPress(long downTime) {
+        boolean listening = start();
+        tapUntil = downTime + TAP_MS;
+        return listening;
+    }
+
+    boolean canTap(long upTime) { return upTime <= tapUntil; }
+
+    void dismissTap() {
+        tapUntil = -1;
+        pendingX = pendingY = 0;
+    }
+
     void stop() {
+        dismissTap();
         if (active != null) sensors.unregisterListener(this);
         active = null;
         projection.reset();
@@ -120,6 +140,7 @@ final class AirMouse implements SensorEventListener {
         // Changing panels can change the sensor frame even when rotation and
         // the user's chosen direction are unchanged. Discard the previous aim.
         if (cover != lastCover || direction != lastDirection || invertedY != invert) {
+            pendingX = pendingY = 0;
             lastCover = cover;
             lastDirection = direction;
             invertedY = invert;
@@ -132,7 +153,18 @@ final class AirMouse implements SensorEventListener {
             projection.aim(matrix,rotation,event.timestamp,gain);
         }
         // Apply pitch exactly once for both the fused and fallback sensor paths.
-        if (projection.x != 0 || projection.y != 0)
-            link.move(projection.x, invertedY ? -projection.y : projection.y);
+        int dx = projection.x, dy = invertedY ? -projection.y : projection.y;
+        if (tapUntil >= 0) {
+            // Absorb the small wobble from tapping the glass. Once aim wins,
+            // send the entire displacement and never click on this release.
+            pendingX += dx;
+            pendingY += dy;
+            if (SystemClock.uptimeMillis() <= tapUntil && Math.hypot(pendingX,pendingY) < TAP_SLOP * gain)
+                return;
+            dx = pendingX;
+            dy = pendingY;
+            dismissTap();
+        }
+        if (dx != 0 || dy != 0) link.move(dx,dy);
     }
 }

@@ -11,6 +11,7 @@ final class Controls extends ViewGroup {
     final RemotePad pad;
     final VirtualPad virtualPad;
     final Icon menu, keyboard, air, pen;
+    final AirButton airButton;
     private final float d;
     boolean leftHanded;
 
@@ -23,7 +24,8 @@ final class Controls extends ViewGroup {
         addView(virtualPad = new VirtualPad(context, link));
         virtualPad.setVisibility(GONE);
         // A second finger can reach HOLD/ZERO even while the overlay owns another pointer.
-        addView(air = new Icon(context, Kind.AIR, "Hold for air mouse"));
+        addView(air = new Icon(context, Kind.AIR, AirButton.LABEL));
+        airButton = new AirButton(context, this);
         addView(menu = new Icon(context, Kind.MENU, "Connection and options"));
         addView(keyboard = new Icon(context, Kind.KEYS, "Show or hide keyboard"));
         addView(pen = new Icon(context, Kind.PEN, "Local pen and drawing options"));
@@ -44,6 +46,9 @@ final class Controls extends ViewGroup {
         int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
             int i = e.getActionIndex();
+            // The other finger can already click on the pad while aiming.
+            if (action == MotionEvent.ACTION_POINTER_DOWN && air.isPressed())
+                ((MainActivity)getContext()).air.dismissTap();
             if (virtualPad.hit(e.getX(i)-virtualPad.getLeft(), e.getY(i)-virtualPad.getTop())) {
                 // Older fingers keep their Android targets. Cancel them before
                 // the first gamepad report and wait for a fresh touch to resume.
@@ -97,12 +102,13 @@ final class Controls extends ViewGroup {
         if (virtualPad.getVisibility() == VISIBLE) {
             ax = x + (w-diameter)/2;
             ay = w >= h*1.25f ? bottom-size-Math.round(d*5)-diameter : y+insetY;
-        }
-        air.layout(ax,ay,ax+diameter,ay+diameter);
-        if (virtualPad.getVisibility() == VISIBLE) {
+            // Keep the gamepad geometry stable. Reflowing it on every thumb
+            // movement would reset held sticks and shrink the controls.
             virtualPad.layout(x,y,x+w,y+h);
-            virtualPad.reserve(local(keyboard),local(menu),pen.getVisibility()==VISIBLE ? local(pen) : null,local(air));
+            Rect home = new Rect(ax-x,ay-y,ax-x+diameter,ay-y+diameter);
+            virtualPad.reserve(local(keyboard),local(menu),null,home);
         }
+        airButton.layout(x+insetX,y+insetY,right,bottom,ax,ay);
     }
 
     enum Kind { MENU, KEYS, AIR, PEN }
