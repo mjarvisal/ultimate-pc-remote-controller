@@ -19,3 +19,5 @@ dependencies {
     implementation project(':keyboard')
     implementation files('libs/core-3.5.3.jar')
 }
+
+apply from: rootProject.file('signing.gradle')

@@ -18,10 +18,28 @@ jobs:
           java-version: '17'
       - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"'
       - run: bash android/app/checks/run.sh
-      - run: bash tools/build-android-local.sh app
+      - name: Build aligned APK and sign only with the pinned key
+        id: package
+        env:
+          KEY_B64: ${{ secrets.REMOTE_KEYSTORE_BASE64 }}
+          KEY_PASS: ${{ secrets.REMOTE_KEYSTORE_PASSWORD }}
+        run: |
+          set -eu
+          umask 077
+          if [[ -z "$KEY_B64" && -z "$KEY_PASS" ]]; then
+            export REMOTE_UNSIGNED_ONLY=1
+            echo "suffix=-unsigned" >> "$GITHUB_OUTPUT"
+          else
+            export REMOTE_TEST_KEYSTORE="$RUNNER_TEMP/remote.p12"
+            trap 'rm -f "$REMOTE_TEST_KEYSTORE" "$REMOTE_TEST_KEYSTORE.pass"' EXIT
+            printf '%s' "$KEY_B64" | base64 -d > "$REMOTE_TEST_KEYSTORE"
+            printf '%s' "$KEY_PASS" > "$REMOTE_TEST_KEYSTORE.pass"
+          fi
+          unset KEY_B64 KEY_PASS
+          bash tools/build-android-local.sh app
       - uses: actions/upload-artifact@v4
         with:
-          name: UltimateRemote-test
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: UltimateRemote-test${{ steps.package.outputs.suffix }}
+          path: android/app/build/outputs/apk/debug/app-debug${{ steps.package.outputs.suffix }}.apk
           if-no-files-found: error
           retention-days: 14

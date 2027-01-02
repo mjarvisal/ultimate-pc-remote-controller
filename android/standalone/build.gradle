@@ -16,3 +16,5 @@ android {
     }
 }
 dependencies { implementation project(':keyboard') }
+
+apply from: rootProject.file('signing.gradle')
