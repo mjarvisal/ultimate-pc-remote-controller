@@ -3,7 +3,7 @@ package eu.pulzargames.remote;
 /** Both deadlines are relative to the same finger-down event. */
 final class AirTiming {
     static final String AIM = "airAimMs", MOVE = "airMoveMs";
-    static final int DEFAULT_AIM = 500, DEFAULT_MOVE = 1000;
+    static final int DEFAULT_AIM = 150, DEFAULT_MOVE = 1000;
     static final int STEP = 25, MAX_AIM = 1500, MAX_MOVE = 3000;
     final int aim, move;
 

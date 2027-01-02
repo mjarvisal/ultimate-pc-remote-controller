@@ -23,11 +23,11 @@ The thumb target grows from 54 to 108 dp where space permits. With **Aim with th
 
 ### Air mouse button
 
-Scroll the tabs horizontally. In **Air mouse**, adjust gyro activation (0–1500 ms) and repositioning (up to 3000 ms) in 25 ms steps. Both timers start on press. Raising activation past repositioning also raises repositioning. Zero activation disables button clicks. Use the touchpad to click. **Reset both delays** restores 500 and 1000 ms.
+Scroll the tabs horizontally. In **Air mouse**, adjust gyro activation (0–1500 ms) and repositioning (up to 3000 ms) in 25 ms steps. Both timers start on press. Raising activation past repositioning also raises repositioning. Zero activation disables button clicks. Use the touchpad to click. **Reset both delays** restores 150 and 1000 ms.
 
-By default, tap and release within half a second for an immediate left click at the current Windows cursor. Relative mouse movement pauses for 500 ms from the initial press, even if you release sooner. The controller discards motion during this interval.
+By default, tap and release in under 150 ms for an immediate left click at the current Windows cursor. Relative mouse movement pauses for 150 ms from the initial press, even if you release sooner. The controller discards motion during this interval.
 
-Keep holding to aim. At 500 ms, the first fresh sensor reading sets the reference. After one full second, slide your thumb to reposition the button while aiming. Earlier thumb movement does not shift the button. Lift to save its position. Releasing after aiming or dragging does not click. To click while aiming, tap the touchpad with a second finger. Gamepad **HOLD** and **ZERO** actions have no delay.
+Keep holding to aim. At 150 ms, the first fresh sensor reading sets the reference. After one full second, slide your thumb to reposition the button while aiming. Earlier thumb movement does not shift the button. Lift to save its position. Releasing after aiming or dragging does not click. To click while aiming, tap the touchpad with a second finger. Gamepad **HOLD** and **ZERO** actions have no delay.
 
 The initial corner follows **Left-handed thumb control**. A saved position scales with the available screen space and mirrors when you switch hands. The button moves clear of the keyboard, menu, pen, desktop preview and virtual controls. Temporary adjustments leave the saved position intact. **Menu → Layout → Reset air mouse position** restores the original placement. The gamepad **HOLD** and **ZERO** buttons keep their own positions and actions.
 
@@ -58,7 +58,7 @@ Other phones retain the previous vertical direction in both orientations. Their 
 | Tap two or three fingers | Right or middle click |
 | Slide two fingers | Horizontal or vertical scroll |
 | Tap the pointer button | Left-click at the cursor |
-| Hold the pointer button for 500 ms and rotate the phone | Aim with the gyroscope |
+| Hold the pointer button for 150 ms and rotate the phone | Aim with the gyroscope |
 | Hold the pointer button for one second, slide and lift | Move it and save the position |
 | Tap the bottom keyboard button | Show or hide the current Android keyboard |
 | Long-press the keyboard button | Choose an enabled keyboard |

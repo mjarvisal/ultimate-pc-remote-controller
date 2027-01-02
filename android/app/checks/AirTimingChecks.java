@@ -3,7 +3,7 @@ package eu.pulzargames.remote;
 public class AirTimingChecks {
     public static void main(String[] args) {
         AirTiming defaults = new AirTiming(AirTiming.DEFAULT_AIM, AirTiming.DEFAULT_MOVE);
-        if (defaults.aim != 500 || defaults.move != 1000) throw new AssertionError();
+        if (defaults.aim != 150 || defaults.move != 1000) throw new AssertionError();
         for (int aim = 0; aim <= 1500; aim += 25) {
             for (int move = 0; move <= 3000; move += 25) {
                 AirTiming t = new AirTiming(aim, move);
