@@ -1,0 +1,121 @@
+name: Verify and publish controller preview
+on:
+  push:
+    branches: [main]
+    paths: ['releases/controller-preview.json']
+
+permissions:
+  contents: read
+  actions: read
+concurrency: pc-controller-preview
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      source: ${{ steps.build.outputs.source }}
+      version: ${{ steps.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Require a tested controller build from main
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=releases/controller-preview.json
+          run=$(jq -er .run "$file")
+          source=$(jq -er .source "$file")
+          version=$(jq -er .version "$file")
+          [[ "$run" =~ ^[0-9]+$ && "$source" =~ ^[0-9a-f]{40}$ && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$source" \
+            '.head_sha == $sha and .head_branch == "main" and .event == "push" and
+             .path == ".github/workflows/android-controller.yml" and .conclusion == "success"'
+          printf 'run=%s\nsource=%s\nversion=%s\n' "$run" "$source" "$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v7
+        with:
+          name: UltimateRemote-test-unsigned
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.build.outputs.run }}
+      - name: Restore only the public APK signing block from the offline build
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64, hashlib, json, struct, zipfile
+          receipt = json.loads(Path("releases/controller-preview.json").read_text())
+          apk = Path("app-debug-unsigned.apk")
+          data = apk.read_bytes()
+          if hashlib.sha256(data).hexdigest() != receipt["unsigned_sha256"]:
+              raise SystemExit("Incorrect unsigned APK")
+          with zipfile.ZipFile(apk) as archive:
+              offset = archive.start_dir
+              if archive.comment or data[-22:-18] != b'PK\x05\x06':
+                  raise SystemExit("Expected a standard Android ZIP directory")
+          block = base64.b64decode(receipt["signing_block"], validate=True)
+          directory = struct.pack("<I", offset + len(block))
+          signed = data[:offset] + block + data[offset:-6] + directory + data[-2:]
+          if hashlib.sha256(signed).hexdigest() != receipt["apk_sha256"]:
+              raise SystemExit("Incorrect signed APK")
+          Path("UltimateRemote-" + receipt["version"] + ".apk").write_bytes(signed)
+          PY
+      - name: Check both Android certificates and confirm Windows compatibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+          SOURCE: ${{ steps.build.outputs.source }}
+        run: |
+          if ! test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+          export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
+          gh release download v0.5.0 -p 'UltimateRemote-0.5.0.apk'
+          echo 'af9a7b85e5eff57898773bac16ce2d226dae651768a0ae587657a3849c71e1ec  UltimateRemote-0.5.0.apk' | sha256sum -c
+          name="UltimateRemote-$VERSION"
+          apksigner verify --print-certs UltimateRemote-0.5.0.apk | tee original.txt
+          apksigner verify --verbose --print-certs "$name.apk" | tee preview.txt
+          pinned=$(awk '$1 == "eu.pulzargames.remote" {print $4}' android/signer.sha256)
+          test -n "$pinned"
+          test "$(sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' preview.txt)" = "$pinned"
+          zipalign -c 4 "$name.apk"
+          aapt2 dump badging "$name.apk" | grep -F "package: name='eu.pulzargames.remote'" | grep -F "versionName='$VERSION'"
+          gh api "repos/$GITHUB_REPOSITORY/compare/v0.5.0...$SOURCE" | jq -e \
+            '.files | length < 300 and all(.[]; .filename | test("^(android/|ios/|docs/|tools/|[.]github/|[^/]+[.]md$)"))'
+          zip -q "$name.zip" "$name.apk"
+          sha256sum "$name.apk" "$name.zip" | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: verified-controller-preview
+          path: |
+            UltimateRemote-${{ steps.build.outputs.version }}.apk
+            UltimateRemote-${{ steps.build.outputs.version }}.zip
+            SHA256SUMS.txt
+            releases/controller-preview.md
+          if-no-files-found: error
+  publish:
+    needs: verify
+    if: contains(github.event.head_commit.message, '[controller-preview]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: verified-controller-preview
+      - name: Publish preview and verify downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          SOURCE: ${{ needs.verify.outputs.source }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          gh release create "v$VERSION" --target "$SOURCE" --prerelease --latest=false \
+            --title "Ultimate PC Remote · Android $VERSION" --notes-file releases/controller-preview.md \
+            "UltimateRemote-$VERSION.apk" "UltimateRemote-$VERSION.zip" SHA256SUMS.txt
+          gh release download "v$VERSION" --dir downloaded
+          cmp SHA256SUMS.txt downloaded/SHA256SUMS.txt
+          cd downloaded
+          sha256sum -c SHA256SUMS.txt
