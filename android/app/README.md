@@ -17,21 +17,23 @@ The controller requires Android 10 or later. The included keyboard is optional. 
 
 ## Sensitivity
 
-Open the menu and scroll to **Sensitivity**. Use **Touchpad pointer**, **Air mouse** and **Two-finger scrolling** independently. Drag the horizontal slider or tap its percentage and enter any whole number from 25 through 300. Tap **Apply** or press **Done** on the keyboard. Cancelling leaves the previous setting intact. Each slider saves locally and has its own **Reset** to 100%. The pointer and scrolling gains apply to Android gestures. Native Windows touchpad contacts and absolute drawing coordinates bypass those two gains.
+Open the **Touchpad**, **Air mouse** or **Multi-touch** tab for its sensitivity. Use **Touchpad pointer**, **Air mouse** and **Two-finger scrolling** independently. Drag the horizontal slider or tap its percentage and enter any whole number from 25 through 300. Tap **Apply** or press **Done** on the keyboard. Cancelling leaves the previous setting intact. Each slider saves locally and has its own **Reset** to 100%. The pointer and scrolling gains apply to Android gestures. Native Windows touchpad contacts and absolute drawing coordinates bypass those two gains.
 
 The thumb target grows from 54 to 108 dp where space permits. With **Aim with the phone’s top edge** on, the initial direction of the centre of the visible top edge sets the origin. Android fused orientation defines a ray through that edge. The controller projects changes onto a plane perpendicular to the initial direction. Rotating around that ray leaves the cursor still. The phone measures angles only. Sliding the entire phone sideways without pivoting it cannot move the cursor. Sensitivity, OS acceleration and optional pointer compensation affect cursor travel. Re-grip to re-centre. Turning this option off or lacking a rotation vector selects gyro tilt with the horizontal polarity reversed from dev.5.
 
 ### Air mouse button
 
-Tap and release within half a second for an immediate left click at the current Windows cursor. Relative mouse movement pauses for 500 ms from the initial press, even if you release sooner. The controller discards motion during this interval.
+Scroll the tabs horizontally. In **Air mouse**, adjust gyro activation (0–1500 ms) and repositioning (up to 3000 ms) in 25 ms steps. Both timers start on press. Raising activation past repositioning also raises repositioning. Zero activation disables button clicks. Use the touchpad to click. **Reset both delays** restores 500 and 1000 ms.
+
+By default, tap and release within half a second for an immediate left click at the current Windows cursor. Relative mouse movement pauses for 500 ms from the initial press, even if you release sooner. The controller discards motion during this interval.
 
 Keep holding to aim. At 500 ms, the first fresh sensor reading sets the reference. After one full second, slide your thumb to reposition the button while aiming. Earlier thumb movement does not shift the button. Lift to save its position. Releasing after aiming or dragging does not click. To click while aiming, tap the touchpad with a second finger. Gamepad **HOLD** and **ZERO** actions have no delay.
 
-The initial corner follows **Left-handed thumb control**. A saved position scales with the available screen space and mirrors when you switch hands. The button moves clear of the keyboard, menu, pen, desktop preview and virtual controls. Temporary adjustments leave the saved position intact. **Menu → Touchpad and air mouse → Reset air mouse position** restores the original placement. The gamepad **HOLD** and **ZERO** buttons keep their own positions and actions.
+The initial corner follows **Left-handed thumb control**. A saved position scales with the available screen space and mirrors when you switch hands. The button moves clear of the keyboard, menu, pen, desktop preview and virtual controls. Temporary adjustments leave the saved position intact. **Menu → Layout → Reset air mouse position** restores the original placement. The gamepad **HOLD** and **ZERO** buttons keep their own positions and actions.
 
 ### Air mouse direction
 
-Open **Menu → Touchpad and air mouse → Invert vertical air mouse** on the Galaxy Fold. The active line shows the screen, orientation and inversion state used for mouse movement. The matching switch is highlighted. Tip the top edge up while holding the pointer button. If the cursor moves down, flip the highlighted switch. This affects both aiming and tilt. Horizontal movement and touchpad gestures are independent. If the button reads **HOLD** or **ZERO**, adjust the gamepad profile under **Gyro profiles** instead.
+Open **Menu → Air mouse → Invert vertical air mouse** on the Galaxy Fold. The active line shows the screen, orientation and inversion state used for mouse movement. The matching switch is highlighted. Tip the top edge up while holding the pointer button. If the cursor moves down, flip the highlighted switch. This affects both aiming and tilt. Horizontal movement and touchpad gestures are independent. If the button reads **HOLD** or **ZERO**, adjust the gamepad profile under **Gyro profiles** instead.
 
 | Screen | Portrait inversion | Landscape inversion |
 | --- | --- | --- |

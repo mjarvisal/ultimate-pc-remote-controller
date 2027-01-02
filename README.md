@@ -19,14 +19,14 @@ Use your phone as a touchpad, air mouse, keyboard, gamepad or zoomable drawing s
 - **Automatic FFmpeg detection.** Enable **Share screen** and choose **Preview encoder → FFmpeg (CPU)**. The Windows host looks for a local installation, including WinGet. **Choose ffmpeg.exe** saves a manual override. **Auto-detect** clears it and searches again. [Setup and troubleshooting](docs/DRAWING.md#software-video-on-windows)
 - **Software video.** A separate FFmpeg installation enables H.264 and HEVC at up to 30 fps without requesting a hardware encoder. JPEG remains the default and fallback.
 - **Touchpad and drawing.** Under **Menu → Screen preview, FPS and margins**, turn on **Show preview on touchpad** for a live background with relative mouse control. It starts off. Set the margin from 0% to 25% per side, initially 5%. In drawing mode, pinch to zoom and slide two fingers together to pan.
-- **Air mouse.** Tap to left-click. Motion pauses for the first 500 ms of each press. Keep holding to aim. After one second, slide the button and lift to save its position. Restore the original corner with **Menu → Touchpad and air mouse → Reset air mouse position**. [Button behavior](android/app/README.md#air-mouse-button)
+- **Air mouse.** Adjust both hold times in **Menu → Air mouse**. By default, tap to left-click. Motion pauses for the first 500 ms of each press. Keep holding to aim. After one second, slide the button and lift to save its position. Restore the original corner with **Menu → Layout → Reset air mouse position**. [Button behavior](android/app/README.md#air-mouse-button)
 - **Phone gyro with physical gamepads.** Pair a Bluetooth controller with Android or plug in a USB controller. Turn off **Virtual gamepad on touchpad**, then enable **Forward a connected gamepad** and **Mix phone gyro into connected gamepad**. Try **Precision aim on LT** or **Steering wheel**. [Setup and calibration](docs/GYRO.md#bluetooth-or-usb-gamepad)
 
 ## Galaxy Fold8 cover screen
 
 The dev.12 detector mistook the Fold8 cover for the inner panel, so the cover switches had no effect.
 
-Open **Menu → Touchpad and air mouse → Invert vertical air mouse**. With the phone closed, the active line should read **Cover screen** and highlight the matching orientation. If you changed the switches while testing dev.12, tap **Restore cover defaults**. This leaves the inner screen settings alone. If detection is wrong, choose **Air mouse screen → Cover screen**. Select **Automatic** to follow folding again. See [air mouse settings](android/app/README.md#air-mouse-direction).
+Open **Menu → Air mouse → Invert vertical air mouse**. With the phone closed, the active line should read **Cover screen** and highlight the matching orientation. If you changed the switches while testing dev.12, tap **Restore cover defaults**. This leaves the inner screen settings alone. If detection is wrong, choose **Air mouse screen → Cover screen**. Select **Automatic** to follow folding again. See [air mouse settings](android/app/README.md#air-mouse-direction).
 
 ## Startup and reconnect
 
@@ -108,7 +108,7 @@ See the [coexistence requirements, drawing controls and hardware test plan](docs
 
 ## Adjust sensitivity
 
-Open the Android menu and scroll to **Sensitivity**. Drag a slider or tap its percentage, type a whole number from **25** to **300** and tap **Apply**. For example, entering **125** sets the gain to 1.25 times the default. **Touchpad pointer**, **Air mouse** and **Two-finger scrolling** save independently. Each **Reset** returns just that setting to **100%**. Leave **Windows Precision Touchpad** off to use the Android pointer and scroll gains. Absolute drawing coordinates are unaffected.
+Open the **Touchpad**, **Air mouse** or **Multi-touch** tab for its sensitivity. Drag a slider or tap its percentage, type a whole number from **25** to **300** and tap **Apply**. For example, entering **125** sets the gain to 1.25 times the default. **Touchpad pointer**, **Air mouse** and **Two-finger scrolling** save independently. Each **Reset** returns just that setting to **100%**. Leave **Windows Precision Touchpad** off to use the Android pointer and scroll gains. Absolute drawing coordinates are unaffected.
 
 ## QR pairing details
 

@@ -10,8 +10,20 @@ import android.view.ViewConfiguration;
 
 /** One thumb can aim and reposition at the same time. Only a short, still press clicks. */
 final class AirButton implements View.OnTouchListener {
-    static final String LABEL = "Air mouse. Tap to left-click, hold half a second to aim, hold one second to reposition";
-    private static final int AIM_DELAY_MS = 500, DRAG_DELAY_MS = 1000;
+    static final String LABEL = "Air mouse";
+    private AirTiming timing;
+
+    static AirTiming readTiming(android.content.SharedPreferences prefs) {
+        return new AirTiming(prefs.getInt(AirTiming.AIM, AirTiming.DEFAULT_AIM),
+                prefs.getInt(AirTiming.MOVE, AirTiming.DEFAULT_MOVE));
+    }
+
+    String description() {
+        AirTiming t = readTiming(activity.prefs);
+        return LABEL + (t.aim == 0 ? ". Aim immediately" :
+                ". Tap to left-click, hold " + t.aim + " ms to aim")
+                + ", slide after " + t.move + " ms to reposition";
+    }
     private static final String X = "airButtonX", Y = "airButtonY";
     private final MainActivity activity;
     private final Controls root;
@@ -124,10 +136,11 @@ final class AirButton implements View.OnTouchListener {
             // Android can split this pointer from an older touch on the pad.
             // Start both clocks at this finger's own down event.
             pressedAt = e.getEventTime();
+            timing = readTiming(activity.prefs);
             online = activity.link.connected();
             tap = online;
             if (online) {
-                long aimAt = pressedAt + AIM_DELAY_MS;
+                long aimAt = pressedAt + timing.aim;
                 activity.link.pausePointerUntil(aimAt);
                 button.postDelayed(beginAim, Math.max(0, aimAt - SystemClock.uptimeMillis()));
             }
@@ -155,7 +168,7 @@ final class AirButton implements View.OnTouchListener {
         if (x < -slop || y < -slop || x >= v.getWidth()+slop || y >= v.getHeight()+slop)
             dismissTap();
         if (up) {
-            boolean click = tap && held < AIM_DELAY_MS;
+            boolean click = tap && timing.canClick(held);
             if (dragged) savePosition();
             else if (!online) root.pad.offlineHint();
             cancel();
@@ -163,16 +176,16 @@ final class AirButton implements View.OnTouchListener {
             return true;
         }
 
-        // Track the grab point, not the button, during the first second.
+        // Track the grab point, not the button, until repositioning unlocks.
         // A batched MOVE can contain samples from both sides of the deadline.
-        if (held < DRAG_DELAY_MS) {
+        if (!timing.canMove(held)) {
             grabX = x;
             grabY = y;
             return true;
         }
         if (!dragged) {
             for (int h = e.getHistorySize()-1; h >= 0; h--) {
-                if (e.getHistoricalEventTime(h) - pressedAt < DRAG_DELAY_MS) {
+                if (!timing.canMove(e.getHistoricalEventTime(h) - pressedAt)) {
                     grabX = e.getHistoricalX(i,h);
                     grabY = e.getHistoricalY(i,h);
                     break;

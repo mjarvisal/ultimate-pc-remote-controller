@@ -60,15 +60,113 @@ final class Options {
         status.setText(message);
     }
 
-    void show() {
-        connectedAtOpen = a.link.connected();
+    private LinearLayout tabs;
+    private HorizontalScrollView strip;
+    private FrameLayout pages;
+    private int selected;
+
+    private void page(String name) {
+        int index = tabs.getChildCount();
+        Button tab = new Button(a, null, android.R.attr.borderlessButtonStyle);
+        tab.setAllCaps(false);
+        tab.setText(name);
+        tab.setMinHeight(a.dp(48));
+        tab.setPadding(a.dp(14), 0, a.dp(14), 0);
+        tab.setOnClickListener(v -> selectPage(index));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.setMarginEnd(a.dp(6));
+        tabs.addView(tab, lp);
         ScrollView scroll = new ScrollView(a);
+        scroll.setVisibility(View.GONE);
         body = new LinearLayout(a);
-        body.setPadding(a.dp(20), a.dp(14), a.dp(20), a.dp(12));
+        body.setPadding(a.dp(20), a.dp(4), a.dp(20), a.dp(12));
         body.setOrientation(LinearLayout.VERTICAL);
         body.setFocusableInTouchMode(true);
         scroll.addView(body);
+        pages.addView(scroll);
+    }
 
+    private void selectPage(int index) {
+        selected = index;
+        for (int i = 0; i < tabs.getChildCount(); i++) {
+            boolean active = i == index;
+            Button tab = (Button) tabs.getChildAt(i);
+            tab.setSelected(active);
+            tab.setTextColor(active ? 0xFF0C2522 : MINT);
+            tab.setBackground(buttonBackground(active));
+            pages.getChildAt(i).setVisibility(active ? View.VISIBLE : View.GONE);
+        }
+        View current = tabs.getChildAt(index);
+        strip.post(() -> strip.smoothScrollTo(current.getLeft() -
+                (strip.getWidth() - current.getWidth()) / 2, 0));
+        if (showing()) {
+            a.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(strip.getWindowToken(), 0);
+            sheet.getButton(AlertDialog.BUTTON_POSITIVE).setText(
+                    index == 0 && !connectedAtOpen ? "Connect" : "Done");
+            sheet.getButton(AlertDialog.BUTTON_NEGATIVE).setVisibility(index == 0 ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private SeekBar delaySlider(int max) {
+        SeekBar bar = new SeekBar(a);
+        bar.setMax(max / AirTiming.STEP);
+        bar.setKeyProgressIncrement(1);
+        bar.setMinimumHeight(a.dp(48));
+        bar.setProgressTintList(ColorStateList.valueOf(MINT));
+        bar.setThumbTintList(ColorStateList.valueOf(MINT));
+        body.addView(bar);
+        return bar;
+    }
+
+    private void timingControls() {
+        heading("Air mouse button");
+        TextView aimLabel = note("");
+        SeekBar aim = delaySlider(AirTiming.MAX_AIM);
+        TextView moveLabel = note("");
+        SeekBar move = delaySlider(AirTiming.MAX_MOVE);
+        TextView help = note("");
+        class TimingListener implements SeekBar.OnSeekBarChangeListener {
+            void render(AirTiming t, boolean save) {
+                aim.setProgress(t.aim / AirTiming.STEP);
+                move.setMin(t.aim / AirTiming.STEP);
+                move.setProgress(t.move / AirTiming.STEP);
+                aimLabel.setText("Start gyro aiming  ·  " + t.aim + " ms");
+                moveLabel.setText("Allow repositioning  ·  " + t.move + " ms");
+                aim.setContentDescription(aimLabel.getText());
+                move.setContentDescription(moveLabel.getText());
+                help.setText((t.aim == 0 ? "Instant aim disables tap-to-click. Tap the touchpad to click."
+                        : "Release before aiming to left-click. Pointer movement pauses for the full aim delay.")
+                        + " Both delays start at touch-down. Slide after the second delay and lift to save the position.");
+                if (save) prefs.edit().putInt(AirTiming.AIM, t.aim).putInt(AirTiming.MOVE, t.move).apply();
+            }
+            public void onProgressChanged(SeekBar bar, int n, boolean user) {
+                if (user) render(new AirTiming(aim.getProgress() * AirTiming.STEP,
+                        move.getProgress() * AirTiming.STEP), true);
+            }
+            public void onStartTrackingTouch(SeekBar bar) {}
+            public void onStopTrackingTouch(SeekBar bar) {}
+        }
+        TimingListener listener = new TimingListener();
+        listener.render(AirButton.readTiming(prefs), false);
+        aim.setOnSeekBarChangeListener(listener);
+        move.setOnSeekBarChangeListener(listener);
+        action("Reset both delays", () -> listener.render(
+                new AirTiming(AirTiming.DEFAULT_AIM, AirTiming.DEFAULT_MOVE), true));
+    }
+
+    void show() {
+        connectedAtOpen = a.link.connected();
+        LinearLayout panel = new LinearLayout(a);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        strip = new HorizontalScrollView(a);
+        tabs = new LinearLayout(a);
+        tabs.setPadding(a.dp(12), a.dp(8), a.dp(12), a.dp(8));
+        strip.addView(tabs);
+        panel.addView(strip, -1, -2);
+        pages = new FrameLayout(a);
+        panel.addView(pages, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        page("Connections");
         heading("Connection");
         status = note(a.lastStatus);
         status.setTextColor(MINT);
@@ -111,8 +209,57 @@ final class Options {
             note("Enable Share screen on Windows and choose a display for touch and drawing. The shared screen may contain private information. Use the touchpad for general control.");
         }
 
+        page("Air mouse");
+        timingControls();
+        slider("Air mouse", "gyro");
+        toggle("Aim with the phone’s top edge", "point", true);
+        note("Hold the pointer button and point the top edge toward the screen. Release and hold again to re-centre. Turn off to steer by tilting instead.");
+        airMouseDirections();
+
+        page("Touchpad");
+        heading("Pointer");
+        slider("Touchpad pointer", "speed");
+        note("Tap a percentage to type an exact sensitivity from 25% to 300%.");
+        toggle("Hold to drag", "drag", true);
+        toggle("Compensate for pointer latency", "compensate", true);
+        note("Adds a small lead to steady mouse movements on slower connections. Turn off for precise positioning.");
+        toggle("Windows Precision Touchpad", "precision", false);
+        note("Native mode sends up to five contacts to Windows. Leave it off to use Android’s pointer and scroll sensitivity settings and custom gestures.");
+
+        page("Multi-touch");
+        heading("Two and three fingers");
+        slider("Two-finger scrolling", "scrollSpeed");
+        toggle("Natural two-finger scrolling", "scroll", true);
+        tapAction("Two-finger tap", "two", 2);
+        tapAction("Three-finger tap", "three", 3);
+
+        page("Drawing");
+        heading("Drawing");
+        toggle("Use two fingers to zoom and pan", "zoom", true);
+        note("Draw with one finger or a stylus. Turn local zoom off to forward all fingers as Windows touch gestures.");
+
+        page("Windows preview");
+        heading("Shared desktop");
+        note("Choose the preview codec, frame rate and margins. Enable Share screen on the Windows host first.");
         action("Screen preview, FPS and margins", a::showPreviewSettings);
 
+        page("Keyboard");
+        heading("Keyboard");
+        toggle("Follow Windows text focus", "autoIme", true);
+        note("Turn on Keyboard hints on Windows. Long-press the keyboard button here to choose an enabled Android keyboard.");
+        toggle("Send text while composing", "liveTyping", true);
+        note("Show typing immediately. Suggestions replace the current word using Backspace. Turn off if your keyboard or language needs to finish a word before sending it.");
+        action("Set up the included PC keyboard", () -> {
+            dismiss();
+            a.startActivity(new Intent(a, eu.pulzargames.keyboard.SetupActivity.class));
+        });
+        action("Choose system keyboard", () -> {
+            dismiss();
+            a.getSystemService(InputMethodManager.class).showInputMethodPicker();
+        });
+        note("Leaving this screen for another app or keyboard setup closes the remote session.");
+
+        page("Gamepad");
         heading("Game controller");
         Switch overlay = toggle("Virtual gamepad on touchpad", "virtualPad", false);
         Switch hardware = toggle("Forward a connected gamepad", "gamepad", false);
@@ -131,65 +278,48 @@ final class Options {
         });
         updateGamepad.run();
         note("For a Bluetooth or USB controller, turn off the virtual gamepad and enable forwarding. To add phone motion, enable mixing, choose a gyro profile and move a stick to start.");
-        Button profiles = action("Gyro profiles  ·  " + GyroProfiles.load(prefs).active().name, () -> {});
-        profiles.setOnClickListener(v -> {
-            gyroEditor = new GyroEditor(a, () ->
-                profiles.setText("Gyro profiles  ·  " + GyroProfiles.load(prefs).active().name));
-            gyroEditor.show();
-        });
-        toggle("Lock orientation for gamepad gyro", "lockGyroOrientation", false);
-        note("Tap ZERO to recenter or press HOLD for hold profiles. For a controller, try Precision aim on LT or Steering wheel. Choose Off to disable gyro.");
         note("Choose Xbox 360 (ViGEmBus) on Windows for one controller per phone. The virtual gamepad takes priority. Opening the keyboard pauses gamepad input.");
 
-        heading("Sensitivity");
-        note("Drag a slider or tap its percentage to enter an exact value from 25% to 300%. Reset restores 100%.");
-        slider("Touchpad pointer", "speed");
-        slider("Air mouse", "gyro");
-        slider("Two-finger scrolling", "scrollSpeed");
-        heading("Touchpad and air mouse");
+        page("Layout");
+        heading("Thumb controls");
         toggle("Left-handed thumb control", "left", false);
-        note("Tap to left-click. Hold for half a second to aim. After one second, slide the button to reposition it and lift to save.");
         action("Reset air mouse position", () -> a.controls.airButton.resetPosition());
-        toggle("Aim with the phone’s top edge", "point", true);
-        note("Hold the pointer button and point the top edge toward the screen. Release and hold again to re-centre. Turn off to steer by tilting instead.");
-        airMouseDirections();
-        toggle("Compensate for pointer latency", "compensate", true);
-        note("Adds a small lead to steady mouse movements on slower connections. Turn off for precise positioning.");
-        toggle("Windows Precision Touchpad", "precision", false);
-        note("Native mode sends up to five contacts to Windows. Leave it off to use Android’s pointer and scroll sensitivity settings and custom gestures.");
-        toggle("Natural two-finger scrolling", "scroll", true);
-        toggle("Hold to drag", "drag", true);
-        tapAction("Two-finger tap", "two", 2);
-        tapAction("Three-finger tap", "three", 3);
-        heading("Drawing");
-        toggle("Use two fingers to zoom and pan", "zoom", true);
-        note("Draw with one finger or a stylus. Turn local zoom off to forward all fingers as Windows touch gestures.");
-        heading("Keyboard");
-        toggle("Follow Windows text focus", "autoIme", true);
-        note("Turn on Keyboard hints on Windows. Long-press the keyboard button here to choose an enabled Android keyboard.");
-        toggle("Send text while composing", "liveTyping", true);
-        note("Show typing immediately. Suggestions replace the current word using Backspace. Turn off if your keyboard or language needs to finish a word before sending it.");
-        action("Set up the included PC keyboard", () -> {
-            dismiss();
-            a.startActivity(new Intent(a, eu.pulzargames.keyboard.SetupActivity.class));
-        });
-        action("Choose system keyboard", () -> {
-            dismiss();
-            a.getSystemService(InputMethodManager.class).showInputMethodPicker();
-        });
-        note("Leaving this screen for another app or keyboard setup closes the remote session.");
+        note("To move the air mouse, hold and slide it. Adjust the hold time in Air mouse.");
 
-        sheet = new AlertDialog.Builder(a).setView(scroll)
+        page("Gyro profiles");
+        heading("Gamepad gyro");
+        toggle("Lock orientation for gamepad gyro", "lockGyroOrientation", false);
+        note("Tap ZERO to recenter or press HOLD for hold profiles. Choose Off to disable gyro.");
+        LinearLayout presets = new LinearLayout(a);
+        presets.setOrientation(LinearLayout.VERTICAL);
+        body.addView(presets);
+
+        page("Custom gyro profiles");
+        heading("Custom gyro profiles");
+        note("Create a profile or edit a copy of a preset. Apply saves your mappings and activates the selected profile.");
+        action("Create or edit profiles", () -> {
+            gyroEditor = new GyroEditor(a, this::refreshProfiles);
+            gyroEditor.show();
+        });
+        LinearLayout custom = new LinearLayout(a);
+        custom.setOrientation(LinearLayout.VERTICAL);
+        body.addView(custom);
+        presetList = presets;
+        customList = custom;
+        refreshProfiles();
+        selectPage(0);
+        sheet = new AlertDialog.Builder(a).setView(panel)
                 .setPositiveButton(connectedAtOpen ? "Done" : "Connect", null)
                 .setNegativeButton(connectedAtOpen ? "Disconnect" : "Close", null)
                 .create();
         sheet.setOnDismissListener(d -> a.applyOptions());
         sheet.show();
+        sheet.getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
         sheet.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN |
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        body.requestFocus();
+        pages.getChildAt(0).requestFocus();
         sheet.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            if (connectedAtOpen || a.link.connected()) dismiss();
+            if (selected != 0 || connectedAtOpen || a.link.connected()) dismiss();
             else connect();
         });
         sheet.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> {
@@ -199,6 +329,30 @@ final class Options {
             }
             dismiss();
         });
+    }
+
+    private LinearLayout presetList, customList;
+
+    private void refreshProfiles() {
+        presetList.removeAllViews();
+        customList.removeAllViews();
+        GyroProfiles profiles = GyroProfiles.load(prefs);
+        for (GyroProfile profile : profiles.profiles) {
+            Button button = new Button(a, null, android.R.attr.borderlessButtonStyle);
+            boolean active = profile.id.equals(profiles.active().id);
+            button.setAllCaps(false);
+            button.setSelected(active);
+            button.setText((active ? "✓  " : "") + profile.name);
+            button.setTextColor(active ? 0xFF0C2522 : MINT);
+            button.setBackground(buttonBackground(active));
+            button.setMinHeight(a.dp(48));
+            button.setOnClickListener(v -> {
+                profiles.selected = profile.id;
+                profiles.save(prefs);
+                refreshProfiles();
+            });
+            (profile.preset ? presetList : customList).addView(button);
+        }
     }
 
     private void switchMode(RemotePad.Mode mode) {
@@ -540,7 +694,6 @@ final class Options {
         });
         note("HOLD and ZERO use the gamepad gyro profile. Adjust those directions under Gyro profiles.");
         refreshAirDirection();
-        heading("Pointer and gestures");
     }
 
     void refreshAirDirection() {

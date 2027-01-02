@@ -131,7 +131,7 @@ public final class MainActivity extends Activity implements Link.Listener {
     void updateMotionButton() {
         GamepadMotion motion = gamepad.motion.configured() ? gamepad.motion : controls.virtualPad.motion;
         controls.buttonMotion = motion;
-        controls.air.setContentDescription(!motion.configured() ? AirButton.LABEL :
+        controls.air.setContentDescription(!motion.configured() ? controls.airButton.description() :
                 motion.holdMode() ? "Hold for gamepad motion" : "Recenter gamepad motion");
         controls.air.invalidate();
     }

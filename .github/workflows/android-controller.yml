@@ -1,0 +1,27 @@
+name: Android controller test
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'tools/build-android-local.sh', '.github/workflows/android-controller.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controller:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"'
+      - run: bash android/app/checks/run.sh
+      - run: bash tools/build-android-local.sh app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UltimateRemote-test
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
