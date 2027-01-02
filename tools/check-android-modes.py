@@ -12,6 +12,8 @@ build = Path(__file__).resolve().parents[1] / "android/app/build"
 
 def check(directory, *, tv_only):
     apk = directory / "outputs/apk/debug/app-debug.apk"
+    if not apk.exists():
+        apk = apk.with_name("app-debug-unsigned.apk")
     metadata = subprocess.check_output([aapt, "dump", "badging", apk], text=True)
     package = "eu.pulzargames.remote.tv" if tv_only else "eu.pulzargames.remote"
     launcher = "TvActivity" if tv_only else "MainActivity"

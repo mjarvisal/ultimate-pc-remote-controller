@@ -1,0 +1,28 @@
+import java.security.KeyStore
+import java.security.MessageDigest
+
+// The controller and keyboard share one pinned project signer.
+// Without credentials build unsigned packages for validation only.
+def signerPath = System.getenv('REMOTE_TEST_KEYSTORE') ?: new File(System.getProperty('user.home'), '.android/UltimateRemote-PRIVATE.p12').path
+def keyFile = file(signerPath)
+def passFile = file(signerPath + '.pass')
+def signing = null
+if (keyFile.exists() || passFile.exists() || System.getenv('REMOTE_TEST_KEYSTORE')) {
+    def password = passFile.getText('UTF-8').trim()
+    def store = KeyStore.getInstance('PKCS12')
+    keyFile.withInputStream { store.load(it, password.toCharArray()) }
+    def cert = store.getCertificate('remote-test')
+    def fingerprint = MessageDigest.getInstance('SHA-256').digest(cert.encoded).encodeHex().toString()
+    if (fingerprint != rootProject.file('signer.sha256').text.trim()) {
+        throw new GradleException('Unexpected Android signing certificate')
+    }
+    signing = android.signingConfigs.create('remoteProject') {
+        storeFile keyFile
+        storePassword password
+        keyAlias 'remote-test'
+        keyPassword password
+        storeType 'PKCS12'
+    }
+}
+android.buildTypes.getByName('debug').signingConfig = signing
+android.buildTypes.getByName('release').signingConfig = signing

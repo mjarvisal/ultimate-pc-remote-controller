@@ -21,18 +21,7 @@ case "${1:-all}" in
     all) modules=(standalone app) ;;
     *) echo "Usage: $0 [hybrid|tv|app|standalone|all]" >&2; exit 2 ;;
 esac
-test_key="${REMOTE_TEST_KEYSTORE:-$HOME/.android/ultimate-pc-remote-test.p12}"
-if [[ ! -f "$test_key" ]]; then
-    mkdir -p "$(dirname "$test_key")"
-    python3 -c 'import secrets; print(secrets.token_hex(24))' > "$test_key.pass"
-    keytool -genkeypair -keystore "$test_key" -storetype PKCS12 -alias remote-test \
-        -storepass:file "$test_key.pass" -keyalg RSA -keysize 3072 -validity 3650 \
-        -dname "CN=Ultimate PC Remote Local Test, O=Development" -noprompt
-fi
-if [[ ! -s "$test_key.pass" ]]; then
-    echo "Missing companion .pass file. Choose a new REMOTE_TEST_KEYSTORE path." >&2
-    exit 1
-fi
+if [[ ${REMOTE_UNSIGNED_ONLY:-0} != 1 ]]; then bash tools/sign-android.sh --check; fi
 lib=android/keyboard/src/main
 if [[ ${1:-all} != tv ]]; then aapt2 compile --dir "$lib/res" -o "$work/keyboard.zip"; fi
 for module in "${modules[@]}"; do
@@ -128,10 +117,9 @@ with zipfile.ZipFile(base/'base.apk', 'a', compression=zipfile.ZIP_STORED) as ap
         raise ValueError("Missing classes.dex")
 PY
     zipalign -f 4 "$build/base.apk" "$build/aligned.apk"
-    apksigner sign --ks "$test_key" --ks-key-alias remote-test --ks-pass "file:$test_key.pass" \
-        --v4-signing-enabled false --out "$build/test.apk" "$build/aligned.apk"
-    apksigner verify --verbose --print-certs "$build/test.apk"
-    zipalign -c 4 "$build/test.apk"
-    cp "$build/test.apk" "$out/$module-debug.apk"
-    echo "Verified $out/$module-debug.apk"
+    if [[ ${REMOTE_UNSIGNED_ONLY:-0} == 1 ]]; then
+        cp "$build/aligned.apk" "$out/$module-debug-unsigned.apk"
+    else
+        bash tools/sign-android.sh "$build/aligned.apk" "$out/$module-debug.apk"
+    fi
 done
