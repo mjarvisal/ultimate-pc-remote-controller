@@ -6,13 +6,13 @@
 2. On Windows choose **Share screen** and pick the display. **Follow the Windows primary display** also follows an Apollo virtual monitor that becomes primary. Select one display by name to pause sharing when that target disappears. Be mindful that following primary can expose another screen when the virtual display closes.
 3. Start with **JPEG (default)** for a baseline alongside a game stream. On Android select **Drawing and handwriting**. Try a blank canvas in a Windows app with touch drawing enabled.
 4. Tap the floating pen at the upper left. Set brush style, width, color and persistence. **Clear all local ink** removes only the marks drawn on the phone. The PC app controls the actual brush and its own undo history.
-5. Under **Menu → Screen preview, FPS and margins** or the pen’s **Preview settings**, inspect the capture method, delivered format, pixel dimensions, frame-rate limit, measured preview rate and input round-trip time. Measurements are approximate application-level observations. The Mbps figure excludes network and TLS overhead.
+5. Under **Menu → Windows preview** or the pen’s **Preview settings**, inspect the capture method, delivered format, pixel dimensions, frame-rate limit, measured preview rate and input round-trip time. Measurements are approximate application-level observations. The Mbps figure excludes network and TLS overhead.
 
 ## Software video on Windows
 
 1. Install a trusted [Windows build of FFmpeg](https://ffmpeg.org/download.html#build-windows) on a local fixed drive. The [Gyan Essentials build](https://www.gyan.dev/ffmpeg/builds/) includes libx264 for H.264 and libx265 for HEVC. You can also install the Gyan full build with `winget install --id Gyan.FFmpeg --exact`. FFmpeg is a separate download.
 2. Enable **Share screen**, leave **GDI compatibility** off and choose **Preview encoder → FFmpeg (CPU)**. The host searches automatically. Check the source and full path shown under the selector. FFmpeg receives the shared images when encoding begins.
-3. On Android choose **Menu → Screen preview, FPS and margins → H.264 if allowed**. Try 10 fps, 1280 pixels and 4 Mbps. Tap **Apply** and open the preview. Check the Windows status line for the active CPU codec. Try HEVC separately and compare CPU load and game frame time.
+3. On Android choose **Menu → Windows preview → H.264 if allowed**. Try 10 fps, 1280 pixels and 4 Mbps. Tap **Done** and open the preview. Check the Windows status line for the active CPU codec. Try HEVC separately and compare CPU load and game frame time.
 
 ### Finding or changing the executable
 

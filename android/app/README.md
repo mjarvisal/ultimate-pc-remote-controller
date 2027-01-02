@@ -67,7 +67,7 @@ The menu adjusts handedness, gyro gain, pointer gain, scrolling, long-press drag
 
 ## Drawing and screen sharing
 
-Use **Menu → Screen preview, FPS and margins** in any mode. **Show preview on touchpad** is off by default. Turn it on and tap **Apply** to see a live background while retaining relative pointing, clicks, scrolling and drag. A stalled preview leaves the touchpad usable. **Preview margin** adjusts all three modes from 0–25% per side, starting at 5%. At zero, the picture fits the full usable area. Different aspect ratios still leave space on two sides. Floating controls can overlap the image at small margins. Live status reports the capture backend, encoding, resolution and measured throughput once frames arrive. Set 5–120 fps and a maximum long edge from 512 to 2048 pixels. The selected cap applies to the source crop regardless of phone orientation. JPEG is capped at 15 fps. Enabling **GDI compatibility** on Windows selects JPEG and bypasses Windows Graphics Capture. [Coexistence test](../../docs/DRAWING.md)
+Use **Menu → Windows preview** in any mode. **Show preview on touchpad** is off by default. Turn it on and tap **Done** to see a live background while retaining relative pointing, clicks, scrolling and drag. A stalled preview leaves the touchpad usable. **Preview margin** adjusts all three modes from 0–25% per side, starting at 5%. At zero, the picture fits the full usable area. Different aspect ratios still leave space on two sides. Floating controls can overlap the image at small margins. Live status reports the capture backend, encoding, resolution and measured throughput once frames arrive. Set 5–120 fps and a maximum long edge from 512 to 2048 pixels. The selected cap applies to the source crop regardless of phone orientation. JPEG is capped at 15 fps. Enabling **GDI compatibility** on Windows selects JPEG and bypasses Windows Graphics Capture. [Coexistence test](../../docs/DRAWING.md)
 
 On Windows turn on **Share screen** and choose the monitor you want to control. For Apollo's virtual display, choose it by name after the stream starts or follow the Windows primary display. Use **JPEG (default)** or **FFmpeg (CPU)** to reserve the hardware encoder for Sunshine or Apollo. For software video select H.264 or HEVC on the phone and follow the [Windows setup](../../docs/DRAWING.md#software-video-on-windows). The Android touchpad, keyboard and air mouse work without a screen preview. Use the regular touchpad for general navigation.
 
@@ -84,7 +84,7 @@ Tap the **floating pen at the upper left** while drawing. The pen effect appears
 | Off | Stop generating new local strokes. Absolute touches still go to Windows. |
 | Clear all local ink | Erase all local strokes in one tap. The document on the PC is unaffected. |
 | Reset zoom | Return to the full shared display. |
-| Preview settings | Adjust the video preview independently from the local pen. |
+| Preview settings | Open the Windows preview tab directly. Changes take effect when the settings menu closes. |
 
 Brush settings are saved on the phone. Changes affect new strokes. Leaving Drawing or disconnecting discards the in-memory ink. Set your actual brush in the Windows app. It receives ordinary touch contacts with pressure where available, without pen tilt, hover, eraser commands or local brush metadata.
 

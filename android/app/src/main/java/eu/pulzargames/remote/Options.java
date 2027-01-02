@@ -154,7 +154,9 @@ final class Options {
                 new AirTiming(AirTiming.DEFAULT_AIM, AirTiming.DEFAULT_MOVE), true));
     }
 
-    void show() {
+    void show() { show(false); }
+
+    void show(boolean openPreview) {
         connectedAtOpen = a.link.connected();
         LinearLayout panel = new LinearLayout(a);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -238,10 +240,12 @@ final class Options {
         toggle("Use two fingers to zoom and pan", "zoom", true);
         note("Draw with one finger or a stylus. Turn local zoom off to forward all fingers as Windows touch gestures.");
 
+        int previewIndex = tabs.getChildCount();
         page("Windows preview");
         heading("Shared desktop");
-        note("Choose the preview codec, frame rate and margins. Enable Share screen on the Windows host first.");
-        action("Screen preview, FPS and margins", a::showPreviewSettings);
+        note("Enable Share screen on Windows to see the desktop here.");
+        PreviewSettings preview = new PreviewSettings(a, body);
+        action("Reset preview settings", preview::reset);
 
         page("Keyboard");
         heading("Keyboard");
@@ -307,17 +311,20 @@ final class Options {
         presetList = presets;
         customList = custom;
         refreshProfiles();
-        selectPage(0);
         sheet = new AlertDialog.Builder(a).setView(panel)
                 .setPositiveButton(connectedAtOpen ? "Done" : "Connect", null)
                 .setNegativeButton(connectedAtOpen ? "Disconnect" : "Close", null)
                 .create();
-        sheet.setOnDismissListener(d -> a.applyOptions());
+        sheet.setOnDismissListener(d -> {
+            preview.save();
+            a.applyOptions();
+        });
         sheet.show();
         sheet.getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
         sheet.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN |
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        pages.getChildAt(0).requestFocus();
+        selectPage(openPreview ? previewIndex : 0);
+        pages.getChildAt(selected).requestFocus();
         sheet.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (selected != 0 || connectedAtOpen || a.link.connected()) dismiss();
             else connect();

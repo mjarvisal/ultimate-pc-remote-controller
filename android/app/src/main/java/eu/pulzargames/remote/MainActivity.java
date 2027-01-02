@@ -232,7 +232,11 @@ public final class MainActivity extends Activity implements Link.Listener {
         if (focus && pendingHint) controls.post(() -> { if (pendingHint) keyboardHint(true); });
     }
 
-    void showPreviewSettings() { new PreviewSettings(this).show(); }
+    void showPreviewSettings() {
+        releaseInputs();
+        keyboard(false);
+        options.show(true);
+    }
     @Override public void displayChanged() {
         if(foreground && !isDestroyed())controls.pad.displayChanged();
     }

@@ -18,7 +18,7 @@ Use your phone as a touchpad, air mouse, keyboard, gamepad or zoomable drawing s
 
 - **Automatic FFmpeg detection.** Enable **Share screen** and choose **Preview encoder → FFmpeg (CPU)**. The Windows host looks for a local installation, including WinGet. **Choose ffmpeg.exe** saves a manual override. **Auto-detect** clears it and searches again. [Setup and troubleshooting](docs/DRAWING.md#software-video-on-windows)
 - **Software video.** A separate FFmpeg installation enables H.264 and HEVC at up to 30 fps without requesting a hardware encoder. JPEG remains the default and fallback.
-- **Touchpad and drawing.** Under **Menu → Screen preview, FPS and margins**, turn on **Show preview on touchpad** for a live background with relative mouse control. It starts off. Set the margin from 0% to 25% per side, initially 5%. In drawing mode, pinch to zoom and slide two fingers together to pan.
+- **Touchpad and drawing.** Under **Menu → Windows preview**, turn on **Show preview on touchpad** for a live background with relative mouse control. It starts off. Set the margin from 0% to 25% per side, initially 5%. In drawing mode, pinch to zoom and slide two fingers together to pan.
 - **Air mouse.** Adjust both hold times in **Menu → Air mouse**. By default, tap to left-click. Motion pauses for the first 500 ms of each press. Keep holding to aim. After one second, slide the button and lift to save its position. Restore the original corner with **Menu → Layout → Reset air mouse position**. [Button behavior](android/app/README.md#air-mouse-button)
 - **Phone gyro with physical gamepads.** Pair a Bluetooth controller with Android or plug in a USB controller. Turn off **Virtual gamepad on touchpad**, then enable **Forward a connected gamepad** and **Mix phone gyro into connected gamepad**. Try **Precision aim on LT** or **Steering wheel**. [Setup and calibration](docs/GYRO.md#bluetooth-or-usb-gamepad)
 
@@ -76,7 +76,7 @@ Start listening in the Windows desktop app and choose **Connect** on Android.
 | Type into a Windows search box | Check **Keyboard hints** on Windows. Android **Follow Windows text focus** and **Send text while composing** default on. The host checks for focused editors including nested search controls. Tap the keyboard manually if the app exposes no usable signal. |
 | Air mouse | Tap the pointer button to left-click. Hold one second before sliding it to reposition. Aim the top edge of the display at your cursor, hold the button and pivot the phone. Release to re-centre your hand. A new hold starts from the current cursor. Turn **Aim with the phone’s top edge** off to use tilt controls with the horizontal direction reversed from dev.5. |
 | Virtual controller | Choose **Xbox 360 (ViGEmBus)** before starting the Windows listener. On Android select **Touchpad** and enable **Virtual gamepad on touchpad**. Uncovered space works as a touchpad. Pressing a gamepad control cancels touchpad gestures and ordinary air-mouse aiming. Gamepad motion stays active. Opening the keyboard releases all virtual controls until it closes. [Gamepad mappings](windows/Package/README.md) |
-| Preview tuning | In any mode open **Menu → Screen preview, FPS and margins**. Set the margin, frame rate and maximum long edge. To investigate a border during Moonlight streaming, toggle **GDI compatibility** on Windows with **Share screen** enabled. |
+| Preview tuning | In any mode open **Menu → Windows preview**. Set the margin, frame rate and maximum long edge. To investigate a border during Moonlight streaming, toggle **GDI compatibility** on Windows with **Share screen** enabled. |
 
 ## Choose your second keyboard layout
 
@@ -102,7 +102,7 @@ For later connections use **Start listening** and **Connect**. Adding another ph
 
 Enable **Share screen** in the Windows desktop app. Follow the primary display or select a specific physical or virtual monitor. Start with **JPEG (default)** or **FFmpeg (CPU)** to keep the hardware encoder available for Moonlight. The controller starts with a 10 fps preview limit, a 1280-pixel maximum edge and a 4 Mbps target. A display change cancels active screen contacts and refreshes the preview while preserving the input connection.
 
-Choose **Drawing and handwriting** on Android and tap the floating pen in the upper left. Set the local stroke, color and width. Select **Keep**, **Fade** or **Off**. **Clear all local ink** affects the phone only. Set the Windows brush separately in the drawing application. Under **Preview settings** check the actual format and adjust preview limits.
+Choose **Drawing and handwriting** on Android and tap the floating pen in the upper left. Set the local stroke, color and width. Select **Keep**, **Fade** or **Off**. **Clear all local ink** affects the phone only. Set the Windows brush separately in the drawing application. Under **Windows preview** check the actual format and adjust preview limits.
 
 See the [coexistence requirements, drawing controls and hardware test plan](docs/DRAWING.md).
 

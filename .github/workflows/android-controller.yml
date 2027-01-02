@@ -37,6 +37,8 @@ jobs:
           fi
           unset KEY_B64 KEY_PASS
           bash tools/build-android-local.sh app
+      - name: Check preview tab navigation and saved settings
+        run: bash android/keyboard/checks/robolectric/run.sh --fetch --remote android/app/checks/robolectric/PreviewTabTest.java
       - uses: actions/upload-artifact@v4
         with:
           name: UltimateRemote-test${{ steps.package.outputs.suffix }}
