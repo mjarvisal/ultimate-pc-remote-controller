@@ -59,7 +59,7 @@ struct Connect: View {
                         Button("Connect with PIN") { r.connect(host.trimmingCharacters(in:.whitespaces),UInt16(port) ?? 0) }
                             .disabled(host.isEmpty)
                     }
-                    Section { Text("Unofficial iOS preview · 0.5.0 (1)\nUse a trusted Wi-Fi network or VPN.").font(.footnote) }
+                    Section { Text("Unofficial iOS preview · 0.5.1 (2)\nUse a trusted Wi-Fi network or VPN.").font(.footnote) }
                 }
             }.navigationTitle("Ultimate PC Remote")
             .confirmationDialog("Forget this PC and its trusted key?",isPresented:Binding(get:{forget != nil},set:{if !$0 { forget = nil }})) {
@@ -86,10 +86,34 @@ struct Settings: View {
             Slider(value:value,in:range,step:step)
         }
     }
+    private var airMouse: some View {
+        let timing = r.prefs.airTiming
+        let aim = Binding<Double>(get: { Double(r.prefs.airTiming.aim) }, set: {
+            r.prefs.airTiming = AirTiming(aim: Int($0.rounded()), move: r.prefs.airTiming.move)
+        })
+        let move = Binding<Double>(get: { Double(r.prefs.airTiming.move) }, set: {
+            r.prefs.airTiming = AirTiming(aim: r.prefs.airTiming.aim, move: Int($0.rounded()))
+        })
+        return Section("Air mouse") {
+            slider("Activation delay (ms)", aim, 0...Double(AirTiming.maxAim), Double(AirTiming.step))
+            slider("Reposition delay (ms)", move, Double(timing.aim)...Double(AirTiming.maxMove), Double(AirTiming.step))
+            Text(timing.aim == 0 ? "Aiming starts immediately. Tap to click is off." :
+                "Release before aiming to left-click. Pointer movement pauses during the activation delay.")
+                .font(.footnote)
+            Text("Both delays start when you touch the button. Hold and slide after the second delay to move it.")
+                .font(.footnote)
+            Button("Reset both delays") { r.prefs.airTiming = AirTiming() }
+            slider("Sensitivity",$r.prefs.air,1...60,1)
+            Toggle("Invert horizontal",isOn:$r.prefs.invertX)
+            Toggle("Invert vertical",isOn:$r.prefs.invertY)
+            Toggle("Left-handed",isOn:$r.prefs.left)
+            Button("Reset button position") { r.prefs.pointerX = 0.88; r.prefs.pointerY = 0.8 }
+        }
+    }
     var body: some View {
         NavigationStack {
             Form {
-                Section("Touchpad and air mouse") {
+                Section("Touchpad") {
                     Toggle("Windows Precision Touchpad",isOn:$r.prefs.precision)
                     slider("Pointer gain",$r.prefs.gain,0.1...6)
                     slider("Scroll",$r.prefs.scroll,0.1...10)
@@ -99,11 +123,8 @@ struct Settings: View {
                             Text("Off").tag(0); Text("Left").tag(1); Text("Right").tag(2); Text("Middle").tag(3)
                         }
                     }
-                    slider("Air mouse",$r.prefs.air,1...60,1)
-                    Toggle("Invert horizontal",isOn:$r.prefs.invertX)
-                    Toggle("Invert vertical",isOn:$r.prefs.invertY)
-                    Toggle("Left-handed",isOn:$r.prefs.left)
                 }
+                airMouse
                 Section("Keyboard") {
                     Toggle("Follow Windows text focus",isOn:$r.prefs.follow)
                     Toggle("Send text while composing",isOn:$r.prefs.live)

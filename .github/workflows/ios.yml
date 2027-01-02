@@ -46,7 +46,7 @@ jobs:
             ios/SHA256SUMS
   prerelease:
     needs: [test, preflight]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[ios-preview-1]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[ios-preview-2]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -60,11 +60,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS
-          gh release create ios-v0.5.0-preview.1 --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "Ultimate PC Remote · Unofficial iOS 0.5.0 preview 1" \
-            --notes "Native iPhone and iPad preview for iOS 17+. Requires the Windows 0.5.0 host. Wi-Fi or VPN only. The unsigned IPA needs personal signing before installation. The Simulator ZIP runs in Xcode Simulator only. No App Store or TestFlight distribution. Physical device and Windows interoperability testing is pending. See [setup and limitations](https://github.com/$GH_REPO/blob/$GITHUB_SHA/ios/README.md)." \
+          gh release create ios-v0.5.1-preview.2 --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Ultimate PC Remote · Unofficial iOS 0.5.1 preview 2" \
+            --notes "Native iPhone and iPad preview for iOS 17+. The Air mouse section adds adjustable activation and reposition delays, with defaults of 150 ms and 1,000 ms. Works with the existing Windows 0.5.0 host. Wi-Fi or VPN only. The unsigned IPA needs personal signing before installation. The Simulator ZIP runs in Xcode Simulator only. No App Store or TestFlight distribution. Physical device and Windows interoperability testing is pending. See [setup and limitations](https://github.com/$GH_REPO/blob/$GITHUB_SHA/ios/README.md)." \
             UltimateRemote-unsigned.ipa UltimateRemote-Simulator.zip SHA256SUMS
-          gh release view ios-v0.5.0-preview.1 --json url,assets,isPrerelease
+          gh release view ios-v0.5.1-preview.2 --json url,assets,isPrerelease
   preflight:
     runs-on: ubuntu-latest
     steps:

@@ -4,8 +4,8 @@ options:
     iOS: "17.0"
 settings:
   SWIFT_VERSION: "5.0"
-  MARKETING_VERSION: "0.5.0"
-  CURRENT_PROJECT_VERSION: "1"
+  MARKETING_VERSION: "0.5.1"
+  CURRENT_PROJECT_VERSION: "2"
   TARGETED_DEVICE_FAMILY: "1,2"
 targets:
   UltimateRemote:
@@ -22,8 +22,8 @@ targets:
         NSMotionUsageDescription: Use device rotation for pointing and gamepad controls.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortraitUpsideDown]
-        CFBundleShortVersionString: "0.5.0"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: "0.5.1"
+        CFBundleVersion: "2"
   RemoteTests:
     type: bundle.unit-test
     platform: iOS

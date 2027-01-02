@@ -25,38 +25,63 @@ import SwiftUI
 struct Console: View {
     @ObservedObject var r: Remote
     @State var clear = 0
-    @State var began: Date?
-    @State var arm: DispatchWorkItem?
-    @State var moving = false
-    @State var origin = CGPoint.zero
+    @GestureState private var pressing = false
+    @State private var press: AirPress?
+    @State private var arm: DispatchWorkItem?
+    init(r: Remote) { self.r = r }
+
+    private func cancelAir() {
+        arm?.cancel()
+        arm = nil
+        press = nil
+        r.game.air = false
+    }
+
+    private func startAir(_ origin: CGPoint) {
+        let active = AirPress(start: .now(), timing: r.prefs.airTiming, origin: origin)
+        press = active
+        r.game.pauseUntil = active.deadline
+        let token = r.resetID
+        let task = DispatchWorkItem {
+            guard press?.start == active.start, r.resetID == token, r.online,
+                  !r.settings, r.keyboard == 0, r.mode == .pad else { return }
+            r.game.air = true
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        }
+        arm = task
+        DispatchQueue.main.asyncAfter(deadline: active.deadline, execute: task)
+    }
+
+    private func pointerGesture(_ origin: CGPoint, _ size: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named("surface"))
+            .updating($pressing) { _, down, _ in down = true }
+            .onChanged { v in
+                if press == nil { startAir(origin) }
+                guard var current = press else { return }
+                let destination = current.drag(at: .now(), translation: v.translation, location: v.location)
+                press = current
+                guard let destination else { return }
+                let x = min(0.92, max(0.08, destination.x / max(1, size.width)))
+                r.prefs.pointerX = r.prefs.left ? 1 - x : x
+                r.prefs.pointerY = min(0.9, max(0.1, destination.y / max(1, size.height)))
+            }
+            .onEnded { v in
+                let click = press?.canClick(at: .now(), location: v.location) == true
+                cancelAir()
+                if click && r.online { r.click(1) }
+            }
+    }
+
     func pointer(_ size: CGSize) -> some View {
         let p = r.prefs
         let x = (p.left ? 1-p.pointerX:p.pointerX)*size.width
         let y = p.pointerY*size.height
         return Image(systemName:"cursorarrow.motionlines").font(.title2).frame(width:58,height:58)
-            .background(.teal,in:Circle()).shadow(radius:6).position(x:x,y:y)
-            .gesture(DragGesture(minimumDistance:0,coordinateSpace:.named("surface")).onChanged { v in
-                if began == nil {
-                    began = Date()
-                    origin = CGPoint(x:x,y:y)
-                    let task = DispatchWorkItem { r.game.air = true; UIImpactFeedbackGenerator(style:.medium).impactOccurred() }
-                    arm = task
-                    DispatchQueue.main.asyncAfter(deadline:.now()+0.5,execute:task)
-                }
-                if let began, Date().timeIntervalSince(began) > 1, hypot(v.translation.width,v.translation.height) > 10 {
-                    moving = true
-                    r.game.air = false
-                    let a = min(0.92,max(0.08,(origin.x+v.translation.width)/max(1,size.width)))
-                    r.prefs.pointerX = p.left ? 1-a:a
-                    r.prefs.pointerY = min(0.9,max(0.1,(origin.y+v.translation.height)/max(1,size.height)))
-                }
-            }.onEnded { _ in
-                arm?.cancel()
-                if !moving && !r.game.air { r.click(1) }
-                r.game.air = false
-                began = nil
-                moving = false
-            })
+            .background(.teal,in:Circle()).shadow(radius:6)
+            .contentShape(Circle())
+            .gesture(pointerGesture(CGPoint(x:x,y:y),size))
+            .position(x:x,y:y)
+            .accessibilityLabel("Air mouse")
     }
     var toolbar: some View {
         HStack {
@@ -107,8 +132,10 @@ struct Console: View {
         }
         .sheet(isPresented:$r.settings) { Settings(r:r) }
         .onChange(of:r.mode) { _,_ in r.ink.removeAll(); r.reset(); r.requested = CGRect(x:0,y:0,width:1,height:1) }
-        .onChange(of:r.keyboard) { _,_ in arm?.cancel(); began = nil; r.reset() }
-        .onChange(of:r.settings) { _,_ in arm?.cancel(); began = nil; r.reset() }
-        .onDisappear { arm?.cancel() }
+        .onChange(of:pressing) { _,down in if !down { cancelAir() } }
+        .onChange(of:r.resetID) { _,_ in cancelAir() }
+        .onChange(of:r.keyboard) { _,_ in cancelAir(); r.reset() }
+        .onChange(of:r.settings) { _,_ in cancelAir(); r.reset() }
+        .onDisappear { cancelAir() }
     }
 }

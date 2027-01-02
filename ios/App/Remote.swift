@@ -19,6 +19,12 @@ struct Preferences: Codable {
     var preview = false, margin = 0.05, zoom = true, codec = 0
     var fps = 12.0, edge = 1280.0, kbps = 6000.0
     var brush = 0, color = 0, width = 3.0, delay = 0.6, fade = 1.2, keep = false
+    // Optional storage allows a preview 1 preferences blob to decode unchanged.
+    var airAimMs: Int?, airMoveMs: Int?
+    var airTiming: AirTiming {
+        get { AirTiming(aim: airAimMs ?? AirTiming.defaultAim, move: airMoveMs ?? AirTiming.defaultMove) }
+        set { airAimMs = newValue.aim; airMoveMs = newValue.move }
+    }
     var pointerX = 0.88, pointerY = 0.8
 }
 final class Remote: ObservableObject {

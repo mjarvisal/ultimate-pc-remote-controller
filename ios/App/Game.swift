@@ -4,7 +4,7 @@ import GameController
 
 extension Remote {
     func move(_ x: Double,_ y: Double, wheel: Bool = false) {
-        guard x.isFinite && y.isFinite else { return }
+        guard x.isFinite && y.isFinite && (wheel || DispatchTime.now() >= game.pauseUntil) else { return }
         var d = Data()
         for v in [x,y] { d.put(Int32(max(-32000,min(32000,v.rounded())))) }
         send(wheel ? 4 : 2,d)
@@ -40,11 +40,12 @@ final class Game {
     let motion = CMMotionManager()
     var tick: Timer?
     var base = Report(), sent = Report()
+    var pauseUntil = DispatchTime.now()
     var air = false, held = false
     var neutral: CMAttitude?
     var dx = 0.0, dy = 0.0
     init(_ owner: Remote) { r = owner }
-    func clear() { base = Report(); sent = Report(); air = false; held = false; neutral = nil }
+    func clear() { pauseUntil = .now(); base = Report(); sent = Report(); air = false; held = false; neutral = nil }
     func start() {
         tick?.invalidate()
         motion.deviceMotionUpdateInterval = 1/100
