@@ -61,6 +61,7 @@ for module in "${modules[@]}"; do
     pkg=eu.pulzargames.pckeyboard
     if [[ "$module" == app ]]; then pkg=eu.pulzargames.remote; fi
     apk="$root/android/$module/build/outputs/apk/debug/$module-debug.apk"
+    if [[ ! -f "$apk" ]]; then apk="${apk%.apk}-unsigned.apk"; fi
     dest="$tmp/$module"
     mkdir -p "$dest/com/android/tools"
     printf 'android_resource_apk=%s\nandroid_merged_manifest=%s\nandroid_custom_package=%s\n' \

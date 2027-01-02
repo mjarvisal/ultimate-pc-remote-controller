@@ -9,6 +9,7 @@
 
 ## APK signing
 
-- Use the same pinned certificate in `android/signer.sha256` for every distributed APK, including test, standalone keyboard and all controller variants. Never rotate or generate another key unless explicitly instructed.
-- Use the private project Library files `UltimateRemote-PRIVATE.p12` and `UltimateRemote-PRIVATE.p12.pass` together. Set REMOTE_TEST_KEYSTORE to the absolute path of the first file. Keep both out of git, logs and artifacts. The local default is ~/.android/UltimateRemote-PRIVATE.p12.
-- Run `bash tools/sign-android.sh --check` before signing. With Android build tools on PATH, use `bash tools/sign-android.sh aligned.apk signed.apk` for unsigned CI outputs. Never deliver unsigned APKs. If credentials are missing, recover the original pair or stop.
+- Use one persistent key per Android application ID for every distributed APK, including test builds. Never share keys across IDs, rotate or generate a replacement unless explicitly instructed.
+- The package, private file prefix, environment variable and certificate SHA-256 are pinned in `android/signer.sha256`. The bundled keyboard belongs to its host. The standalone keyboard has its own key.
+- Retrieve only the target application's private Library pair, `<prefix>-PRIVATE.p12` and `<prefix>-PRIVATE.p12.pass`. Set the listed environment variable to the absolute keystore path. Keep both files out of git, logs and artifacts. Local defaults are under ~/.android/.
+- Check with `bash tools/sign-android.sh --check package.id`. For aligned CI outputs use Android build tools on PATH and `bash tools/sign-android.sh aligned.apk signed.apk`. This reads the package ID directly from the APK. Never deliver unsigned APKs. If credentials are missing, recover the original pair or stop.
