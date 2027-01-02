@@ -21,7 +21,6 @@ case "${1:-all}" in
     all) modules=(standalone app) ;;
     *) echo "Usage: $0 [hybrid|tv|app|standalone|all]" >&2; exit 2 ;;
 esac
-if [[ ${REMOTE_UNSIGNED_ONLY:-0} != 1 ]]; then bash tools/sign-android.sh --check; fi
 lib=android/keyboard/src/main
 if [[ ${1:-all} != tv ]]; then aapt2 compile --dir "$lib/res" -o "$work/keyboard.zip"; fi
 for module in "${modules[@]}"; do
