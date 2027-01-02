@@ -33,6 +33,12 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$source" \
             '.head_sha == $sha and .head_branch == "main" and .event == "push" and
              .path == ".github/workflows/android-controller.yml" and .conclusion == "success"'
+          # Tag the publishing commit only when every Android input is unchanged.
+          gh api "repos/$GITHUB_REPOSITORY/compare/$source...$GITHUB_SHA" | jq -e \
+            '(.status == "ahead" or .status == "identical") and
+             (.files | length < 300 and all(.[];
+                (.filename | test("^(ios/|[.]github/workflows/(controller-preview|ios)[.]yml$|releases/controller-preview[.](md|json)$)")) and
+                (.previous_filename == null)))'
           printf 'run=%s\nsource=%s\nversion=%s\n' "$run" "$source" "$version" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v7
         with:
@@ -112,7 +118,7 @@ jobs:
           SOURCE: ${{ needs.verify.outputs.source }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create "v$VERSION" --target "$SOURCE" --prerelease --latest=false \
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Ultimate PC Remote · Android $VERSION" --notes-file releases/controller-preview.md \
             "UltimateRemote-$VERSION.apk" "UltimateRemote-$VERSION.zip" SHA256SUMS.txt
           gh release download "v$VERSION" --dir downloaded
